@@ -182,8 +182,13 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   liveness and never touches the database; `/health/ready` also checks the
   database, so call it rarely (daily), or Neon's free database never sleeps
   and runs out of hours. Uptime check: `.github/workflows/uptime.yml`, off
-  until the repository variable `UPTIME_CHECK` is `on` (and `APP_URL` set). Guide: `docs/vercel-deployment.md`; roadmap:
-  `docs/hosting-roadmap.md`.
+  until the repository variable `UPTIME_CHECK` is `on` (and `APP_URL` set).
+  Phase 2 workflows (2026-11-29): `deploy.yml` (after CI on `master`:
+  migrate with the direct URL, then `vercel deploy --prod`), `cleanup.yml`
+  (daily) and `backup.yml` (nightly `pg_dump`, gpg-encrypted with
+  `BACKUP_PASSPHRASE`, kept 30 days as an artifact, since the repo is
+  public); all off until the repository variable `PRODUCTION` is `on`.
+  Guide: `docs/vercel-deployment.md`; roadmap: `docs/hosting-roadmap.md`.
 
 ## Visual design and code conventions
 

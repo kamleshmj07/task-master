@@ -189,16 +189,19 @@ before the database is migrated. Instead:
 
 1. In the root `vercel.json`, turn off Git deploys:
    `"git": { "deploymentEnabled": false }`.
-2. Add `.github/workflows/deploy.yml`, run on pushes to `master` after CI
-   passes: install uv, run `uv run alembic upgrade head` against the
-   **direct** database URL, then deploy with the Vercel CLI
-   (`vercel deploy --prod --token $VERCEL_TOKEN`).
+2. `.github/workflows/deploy.yml` (done) runs after CI passes on a push to
+   `master`, or by hand from `master`: it runs `uv run alembic upgrade head`
+   against the **direct** database URL, then deploys with the Vercel CLI
+   (pinned, `vercel deploy --prod`). One deploy runs at a time and is never
+   cancelled halfway. Migrations run before the new code is live, so they
+   must keep working with the code still running (add columns and tables
+   first, drop them in a later release).
 
 ### A10. The daily clean-up job
 
-Add `.github/workflows/cleanup.yml` on a daily schedule (for example
-`cron: "0 3 * * *"`), running `uv run python -m task_master.cleanup` with the
-**direct** database URL. It deletes old finished tasks, read notifications
+`.github/workflows/cleanup.yml` (done) runs daily at 03:00 UTC (and by
+hand), running `uv run python -m task_master.cleanup` with the **direct**
+database URL. It deletes old finished tasks, read notifications
 and ended rate-limit windows.
 
 ### A11. Tests and docs
@@ -278,11 +281,18 @@ GitHub → repository → Settings → Secrets and variables → Actions:
 | `DATABASE_URL_DIRECT` | the direct URL from step 2 |
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens → create |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | from the project → Settings → General |
+| `BACKUP_PASSPHRASE` | a long random passphrase for the backups (step 10); keep a copy in your password manager |
+
+Deploy, clean-up and backup stay off until the repository **variable**
+`PRODUCTION` is `on` (same page, Variables tab), so they never fail while
+the accounts are still being set up.
 
 ### 7. First deploy
 
-Run the `deploy` workflow (or push to `master`): it migrates the empty Neon
-database to the latest schema, then deploys web and API together.
+Set the variable `PRODUCTION` to `on`, then run the `Deploy` workflow from
+`master` (Actions → Deploy → Run workflow), or push to `master`: it migrates
+the empty Neon database to the latest schema, then deploys web and API
+together.
 
 ### 8. Check the API is reachable
 
@@ -344,10 +354,22 @@ logs.
 
 ### 10. Backups
 
-Neon Free keeps only a short restore window. Add a nightly workflow that runs
-`pg_dump` against the direct URL and stores the file in a private bucket (for
-example Cloudflare R2's free storage), keeping 30 days. Then test a restore
-into a scratch database once, so you know it works.
+Neon Free keeps only a short restore window, so `.github/workflows/backup.yml`
+(done) runs `pg_dump` every night at 02:30 UTC (and by hand). The repository is
+public and anyone signed in to GitHub can download its artifacts, so the dump
+is encrypted with `BACKUP_PASSPHRASE` (AES-256) before it is stored, as a
+workflow artifact kept 30 days. Without the passphrase a backup cannot be
+restored.
+
+To restore (test this once into a scratch database, so you know it works):
+
+1. Actions → Backup → a run → download the `task-master-backup-…` artifact
+   and unzip it.
+2. Decrypt: `gpg --decrypt --output backup.dump task-master-….dump.gpg`
+   (asks for the passphrase).
+3. Restore into an empty database with a libpq URL (`postgresql://…?sslmode=require`):
+   `pg_restore --no-owner --no-privileges --dbname "$URL" backup.dump`.
+   Use `pg_restore` from Postgres 17 or newer.
 
 ## Part E: check it
 

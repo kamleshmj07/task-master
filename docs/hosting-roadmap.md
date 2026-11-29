@@ -19,7 +19,7 @@ branch.
 | Phase | What | Guide | Done when |
 | --- | --- | --- | --- |
 | **1. Code** | One-project setup (`vercel.json` with web and API services); API entrypoint; API under `/api` with the refresh cookie path to match; web app calling `/api`; pooled database engine; `/health` checks the database; trusted visitor addresses; web security headers | Part A1–A8, A11 | Tests pass, merged to `master` |
-| **2. Automation** | GitHub workflows: migrate then deploy; daily clean-up; nightly backup; uptime check (done: `uptime.yml`, off until `UPTIME_CHECK=on`) | Part A9–A10, step 10 | Workflows in `master` |
+| **2. Automation** | GitHub workflows, all built (`deploy.yml`, `cleanup.yml`, `backup.yml` off until `PRODUCTION=on`; `uptime.yml` off until `UPTIME_CHECK=on`); still to do: one tested restore | Part A9–A10, step 10 | Workflows in `master` |
 | **3. Accounts** | Vercel Hobby account; Neon Free database (same region as the API); auth secret | Steps 1–3 | Database reachable |
 | **4. First deploy** | Create the project, set environment variables and GitHub secrets, run the deploy workflow | Steps 4–8 | `/api/health/ready` answers ok |
 | **5. Verify** | Smoke test, uptime check, logs | Steps 9, 11 | All smoke-test points pass |
@@ -55,10 +55,10 @@ The app itself is production-ready; the infrastructure around it is not built.
 | Build and run | **Done for Vercel:** `vercel.json` builds the web app and runs the API (`backend/app.py`); no Dockerfile needed there. |
 | Domain and HTTPS | **Solved for now:** one `vercel.app` address for web and API (HTTPS by Vercel). Own domain later (phase 6). |
 | Web security headers | **Done:** set in `vercel.json`. |
-| Deploys | To do (phase 2): workflow that migrates, then deploys with the Vercel CLI. |
+| Deploys | **Workflow built** (`deploy.yml`): migrates, then deploys with the Vercel CLI; off until `PRODUCTION=on`. |
 | Secrets | To do (phases 3–4): Vercel environment variables and GitHub secrets. |
-| Scheduled job | To do (phase 2): daily clean-up workflow. |
-| Backups | To do (phase 2): nightly backup workflow, then one tested restore. |
+| Scheduled job | **Workflow built** (`cleanup.yml`, daily); off until `PRODUCTION=on`. |
+| Backups | **Workflow built** (`backup.yml`): nightly, encrypted, kept 30 days as a GitHub artifact; off until `PRODUCTION=on`. Still to do: one tested restore. |
 | Monitoring | **Uptime check done** (`uptime.yml`, off until switched on); logs in Vercel. No error tracking yet. |
 | Email | No provider yet: password reset is built (link and code) but off in production until one is added; no email verification, and sign-up still reveals whether an email is taken. |
 | Code gaps | **None left:** `/health/ready` checks the database; the single-process lock is fixed (see below). |

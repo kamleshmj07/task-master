@@ -1,0 +1,64 @@
+# Deploy to Vercel: migrate the database first, then deploy the web app and
+# the API together. Vercel's own Git deploys are off (vercel.json), so new API
+# code never goes live before its migration.
+#
+# Runs after CI passes on a push to master, or by hand from master. Off until
+# the repository variable PRODUCTION is "on" (Settings > Secrets and variables
+# > Actions > Variables); set it once the accounts and secrets exist
+# (docs/vercel-deployment.md, steps 4-7).
+#
+# Secrets: DATABASE_URL_DIRECT (Neon's direct URL, asyncpg form),
+# VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never cancel one halfway through a migration.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.PRODUCTION == 'on' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The commit CI just passed, not whatever master is by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - name: Migrate the database
+        working-directory: backend
+        env:
+          TASK_MASTER_DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
+          # Settings require a secret; migrations never use it.
+          TASK_MASTER_AUTH_SECRET: not-used-by-migrations
+        run: |
+          uv sync --locked
+          uv run alembic upgrade head
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.0.0 deploy --prod --yes --token "$VERCEL_TOKEN"
