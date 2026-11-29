@@ -19,7 +19,7 @@ branch.
 | Phase | What | Guide | Done when |
 | --- | --- | --- | --- |
 | **1. Code** | One-project setup (`vercel.json` with web and API services); API entrypoint; API under `/api` with the refresh cookie path to match; web app calling `/api`; pooled database engine; `/health` checks the database; trusted visitor addresses; web security headers | Part A1–A8, A11 | Tests pass, merged to `master` |
-| **2. Automation** | GitHub workflows: migrate then deploy; daily clean-up; nightly backup; uptime check (done: `uptime.yml`, off until `UPTIME_CHECK=on`) | Part A9–A10, step 10 | Workflows in `master` |
+| **2. Automation** | GitHub workflows, all built (`deploy.yml`, `cleanup.yml`, `backup.yml` off until `PRODUCTION=on`; `uptime.yml` off until `UPTIME_CHECK=on`); still to do: one tested restore | Part A9–A10, step 10 | Workflows in `master` |
 | **3. Accounts** | Vercel Hobby account; Neon Free database (same region as the API); auth secret | Steps 1–3 | Database reachable |
 | **4. First deploy** | Create the project, set environment variables and GitHub secrets, run the deploy workflow | Steps 4–8 | `/api/health/ready` answers ok |
 | **5. Verify** | Smoke test, uptime check, logs | Steps 9, 11 | All smoke-test points pass |
@@ -47,21 +47,21 @@ The app itself is production-ready; the infrastructure around it is not built.
   contract check.
 - `/health` endpoint and the clean-up job (`python -m task_master.cleanup`).
 
-**Missing before launch**
+**Before launch: done and still to do** (updated 2026-11-28)
 
 | Area | Gap |
 | --- | --- |
-| Hosting | No host chosen. Everything below depends on it. |
-| Build and run | No Dockerfile; no production build or server for the web app. `docker-compose.yml` only runs the dev database. |
-| Domain and HTTPS | No domain. The web app and API must share one site (for example `tasks.` and `api.` subdomains of one domain) or the sign-in cookie is not sent. |
-| Web security headers | The CSP and other headers in `docs/security.md` must be set wherever the web app is served. |
-| Deploys | No deploy step in CI. Migrations must run on each release. |
-| Secrets | Production secrets and the database URL must live in the host's secret store. |
-| Scheduled job | The clean-up job is not scheduled anywhere. |
-| Backups | No database backups; no tested restore. |
-| Monitoring | No uptime check, error tracking, or log collection. |
+| Hosting | **Decided:** Vercel (see the decision above). |
+| Build and run | **Done for Vercel:** `vercel.json` builds the web app and runs the API (`backend/app.py`); no Dockerfile needed there. |
+| Domain and HTTPS | **Solved for now:** one `vercel.app` address for web and API (HTTPS by Vercel). Own domain later (phase 6). |
+| Web security headers | **Done:** set in `vercel.json`. |
+| Deploys | **Workflow built** (`deploy.yml`): migrates, then deploys with the Vercel CLI; off until `PRODUCTION=on`. |
+| Secrets | To do (phases 3–4): Vercel environment variables and GitHub secrets. |
+| Scheduled job | **Workflow built** (`cleanup.yml`, daily); off until `PRODUCTION=on`. |
+| Backups | **Workflow built** (`backup.yml`): nightly, encrypted, kept 30 days as a GitHub artifact; off until `PRODUCTION=on`. Still to do: one tested restore. |
+| Monitoring | **Uptime check done** (`uptime.yml`, off until switched on); logs in Vercel. No error tracking yet. |
 | Email | No provider yet: password reset is built (link and code) but off in production until one is added; no email verification, and sign-up still reveals whether an email is taken. |
-| Code gaps | `/health` does not check the database. (The single-process lock is fixed, see below.) |
+| Code gaps | **None left:** `/health/ready` checks the database; the single-process lock is fixed (see below). |
 | Launch basics | Privacy policy and terms; a way for users to export their data. |
 | Optional | The font loads from Google Fonts; serving it ourselves would avoid sending users to a third party. |
 

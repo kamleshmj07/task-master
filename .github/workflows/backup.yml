@@ -1,0 +1,61 @@
+# Nightly database backup, encrypted, kept 30 days as a workflow artifact.
+#
+# The repository is public and anyone signed in to GitHub can download its
+# artifacts, so the dump is encrypted (AES-256, gpg) with BACKUP_PASSPHRASE
+# before it leaves the runner. Keep the passphrase in a password manager too:
+# without it the backups cannot be restored. Restore steps:
+# docs/vercel-deployment.md, step 10.
+#
+# Off until the repository variable PRODUCTION is "on". Secrets:
+# DATABASE_URL_DIRECT (Neon's direct URL, asyncpg form), BACKUP_PASSPHRASE.
+name: Backup
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    if: vars.PRODUCTION == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dump and encrypt the database
+        id: dump
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "BACKUP_PASSPHRASE is not set" >&2
+            exit 1
+          fi
+          # pg_dump takes a libpq URL: no asyncpg driver, and sslmode.
+          url="${DATABASE_URL_DIRECT/postgresql+asyncpg:/postgresql:}"
+          url="${url/ssl=require/sslmode=require}"
+          echo "::add-mask::$url"
+          export PGURL="$url"
+          stamp="$(date -u +%Y-%m-%dT%H%MZ)"
+          # Same Postgres major version as Neon and CI, so pg_dump matches.
+          docker run --rm -e PGURL postgres:17.6-alpine \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$PGURL"' \
+            > "$RUNNER_TEMP/backup.dump"
+          test -s "$RUNNER_TEMP/backup.dump"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/task-master-$stamp.dump.gpg" \
+            "$RUNNER_TEMP/backup.dump" <<< "$BACKUP_PASSPHRASE"
+          rm "$RUNNER_TEMP/backup.dump"
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: task-master-backup-${{ steps.dump.outputs.stamp }}
+          path: ${{ runner.temp }}/task-master-${{ steps.dump.outputs.stamp }}.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
+          # Encrypted data does not compress.
+          compression-level: 0

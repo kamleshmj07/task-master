@@ -1,0 +1,35 @@
+# Daily clean-up: deletes old finished tasks, read notifications and ended
+# rate-limit windows (backend/src/task_master/cleanup.py).
+#
+# Off until the repository variable PRODUCTION is "on". Secret:
+# DATABASE_URL_DIRECT (Neon's direct URL, asyncpg form).
+name: Clean-up
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    if: vars.PRODUCTION == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Clean up
+        env:
+          TASK_MASTER_DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
+          # Settings require a secret; the clean-up never uses it.
+          TASK_MASTER_AUTH_SECRET: not-used-by-the-clean-up
+        run: uv run python -m task_master.cleanup
