@@ -1,7 +1,9 @@
 /*
  * "First light" on the "Desk lamp" design: a soft graphite room, warm paper
- * text, and one lamp. Amber marks only the next step and keyboard focus;
- * green = done, red = overdue or lost. Goals carry one soft colour each
+ * text, and one lamp. Amber marks the next step and keyboard focus, plus
+ * small accents (logo, icons, badges, link buttons, short highlights; see
+ * web/CLAUDE.md), never primary buttons or large fills; green = done,
+ * red = overdue or lost. Goals carry one soft colour each
  * (chips, badges, progress bars), never green, red or amber. Primary
  * actions are paper-filled, not amber.
  */
