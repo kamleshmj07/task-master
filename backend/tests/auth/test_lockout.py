@@ -2,12 +2,14 @@
 
 from collections.abc import AsyncIterator
 
+import anyio
 import pytest
 from sqlalchemy import delete, func, select
 
 from task_master.auth import lockout
 from task_master.auth.lockout import (
     LockoutPolicy,
+    LoginAttempt,
     LoginThrottle,
     MemoryThrottleStore,
     PostgresThrottleStore,
@@ -73,10 +75,27 @@ def throttle(store: ThrottleStore, clock: FakeClock) -> LoginThrottle:
 
 
 async def fail(
-    throttle: LoginThrottle, times: int, email: str = EMAIL, ip: str = IP
+    throttle: LoginThrottle,
+    times: int,
+    email: str = EMAIL,
+    ip: str = IP,
+    clock: FakeClock | None = None,
 ) -> None:
+    """Make `times` failed logins; with `clock`, wait out each lock first."""
     for _ in range(times):
-        await throttle.record_failure(ip, email)
+        attempt = await throttle.start_attempt(ip, email)
+        if attempt.retry_after and clock:
+            clock.advance(attempt.retry_after)
+            attempt = await throttle.start_attempt(ip, email)
+        assert attempt.retry_after == 0
+        await throttle.record_failure(attempt)
+
+
+async def succeed(throttle: LoginThrottle, email: str = EMAIL, ip: str = IP) -> None:
+    """Make one successful login."""
+    attempt = await throttle.start_attempt(ip, email)
+    assert attempt.retry_after == 0
+    await throttle.record_success(attempt)
 
 
 class TestAccountBackoff:
@@ -99,9 +118,9 @@ class TestAccountBackoff:
         ("failures", "lock"), [(6, 120), (7, 240), (8, 480), (9, 900), (12, 900)]
     )
     async def test_each_further_failure_doubles_up_to_max(
-        self, throttle: LoginThrottle, failures: int, lock: int
+        self, throttle: LoginThrottle, clock: FakeClock, failures: int, lock: int
     ) -> None:
-        await fail(throttle, failures)
+        await fail(throttle, failures, clock=clock)
 
         assert await throttle.retry_after(IP, EMAIL) == lock
 
@@ -129,7 +148,7 @@ class TestAccountBackoff:
     ) -> None:
         await fail(throttle, 5)
         clock.advance(60)
-        await throttle.record_success(EMAIL)
+        await succeed(throttle)
 
         await fail(throttle, 4)
 
@@ -188,6 +207,61 @@ class TestIpBudget:
             clock.advance(10)
 
         clock.advance(900 - 200)
+
+        assert await throttle.retry_after(IP, "new@example.com") == 0
+
+
+class TestClaimedAttempts:
+    """Attempts are counted before the password check, so bursts can't slip by."""
+
+    async def test_parallel_guesses_at_one_account_stop_at_the_limit(
+        self, throttle: LoginThrottle
+    ) -> None:
+        attempts: list[LoginAttempt] = []
+
+        async def guess(index: int) -> None:
+            attempts.append(await throttle.start_attempt(f"10.0.0.{index}", EMAIL))
+
+        async with anyio.create_task_group() as group:
+            for index in range(15):
+                group.start_soon(guess, index)
+
+        assert sum(attempt.retry_after == 0 for attempt in attempts) == 5
+
+    async def test_parallel_guesses_from_one_ip_stop_at_its_budget(
+        self, throttle: LoginThrottle
+    ) -> None:
+        attempts: list[LoginAttempt] = []
+
+        async def guess(index: int) -> None:
+            attempts.append(await throttle.start_attempt(IP, f"u{index}@example.com"))
+
+        async with anyio.create_task_group() as group:
+            for index in range(30):
+                group.start_soon(guess, index)
+
+        assert sum(attempt.retry_after == 0 for attempt in attempts) == 20
+
+    async def test_refused_attempts_do_not_count(
+        self, throttle: LoginThrottle, clock: FakeClock
+    ) -> None:
+        await fail(throttle, 5)
+        for _ in range(20):
+            assert (await throttle.start_attempt(IP, EMAIL)).retry_after == 60
+        clock.advance(60)
+
+        await fail(throttle, 1)
+
+        assert (
+            await throttle.retry_after(IP, EMAIL),
+            await throttle.retry_after(IP, "new@example.com"),
+        ) == (120, 0)
+
+    async def test_successful_logins_give_back_their_ip_claim(
+        self, throttle: LoginThrottle
+    ) -> None:
+        for index in range(25):
+            await succeed(throttle, email=f"user{index}@example.com")
 
         assert await throttle.retry_after(IP, "new@example.com") == 0
 

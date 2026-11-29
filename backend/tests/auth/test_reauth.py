@@ -2,11 +2,16 @@
 
 from datetime import timedelta
 
+import anyio
 import pytest
+from fastapi import HTTPException
+from fastapi_users.password import PasswordHelper
 from httpx import AsyncClient, Response
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from task_master.auth.reauth import WrongPasswordError, check_password
+from task_master.database import create_engine, create_session_factory
 from task_master.models import User, utc_now
 from tests.auth.test_routes import EMAIL, PASSWORD
 
@@ -139,3 +144,44 @@ class TestGuessingLimit:
         response = await change_email(api_client, token, PASSWORD)
 
         assert int(response.headers["retry-after"]) > 23 * 3600
+
+
+class TestParallelChecks:
+    async def test_parallel_wrong_passwords_stop_at_the_limit(
+        self, migrated_db: str
+    ) -> None:
+        engine = create_engine(migrated_db)
+        factory = create_session_factory(engine)
+        helper = PasswordHelper()
+        async with factory() as session:
+            user = User(
+                email="parallel@example.com", hashed_password=helper.hash(PASSWORD)
+            )
+            session.add(user)
+            await session.commit()
+            user_id = user.id
+        outcomes: list[str] = []
+
+        async def guess() -> None:
+            async with factory() as session:
+                me = await session.get(User, user_id)
+                assert me is not None
+                try:
+                    await check_password(session, helper, me, WRONG, utc_now())
+                except WrongPasswordError:
+                    outcomes.append("wrong")
+                except HTTPException:
+                    outcomes.append("paused")
+
+        try:
+            async with anyio.create_task_group() as group:
+                for _ in range(10):
+                    group.start_soon(guess)
+
+            assert (outcomes.count("wrong"), outcomes.count("paused")) == (4, 6)
+        finally:
+            async with factory() as session, session.begin():
+                await session.execute(
+                    delete(User).where(User.__table__.c.id == user_id)
+                )
+            await engine.dispose()

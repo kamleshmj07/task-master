@@ -83,8 +83,16 @@ class ThrottleStore(Protocol):
         """Remove the account's record."""
         ...
 
-    async def add_ip_failure(self, key: str, at: float) -> None:
-        """Remember one failure from the address."""
+    async def claim_ip_failure(
+        self, key: str, at: float, window: float, limit: int
+    ) -> float | None:
+        """Add a failure at `at`, atomically, unless the address already has
+        `limit` in the `window` before it; then return when the earliest ends.
+        """
+        ...
+
+    async def remove_ip_failure(self, key: str, at: float) -> None:
+        """Take back one failure the address claimed at `at`."""
         ...
 
     async def ip_failures(self, key: str, since: float) -> tuple[int, float | None]:
@@ -96,8 +104,28 @@ class ThrottleStore(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class LoginAttempt:
+    """One login attempt, claimed before the password is checked.
+
+    `retry_after` is 0 when the attempt may go ahead; it then already counts
+    as a failure for the account and the IP until `record_success`.
+    """
+
+    account_key: str
+    ip_key: str
+    at: float
+    retry_after: int
+    locks_account: bool = False
+
+
 class LoginThrottle:
-    """Decide whether a login may be attempted, and learn from its outcome."""
+    """Decide whether a login may be attempted, and learn from its outcome.
+
+    `start_attempt` counts the attempt as a failure before the slow password
+    check, atomically, so parallel requests cannot all pass the check before
+    any failure is written; a successful login then takes it back.
+    """
 
     def __init__(
         self,
@@ -116,28 +144,50 @@ class LoginThrottle:
         account_wait = max(record.locked_until - now, 0) if record else 0
         return math.ceil(max(account_wait, await self._ip_wait(ip_key(ip), now)))
 
-    async def record_failure(self, ip: str, email: str) -> None:
-        """Count a failed login against both the account and the IP."""
+    async def start_attempt(self, ip: str, email: str) -> LoginAttempt:
+        """Claim a login attempt, or say how long to wait (refusals don't count)."""
         now = self._clock()
-        key = account_key(email)
+        account, address = account_key(email), ip_key(ip)
+        policy = self._policy
+        ip_ends = await self._store.claim_ip_failure(
+            address, now, policy.ip_window_seconds, policy.ip_failures
+        )
+        if ip_ends is not None:
+            return LoginAttempt(account, address, now, max(math.ceil(ip_ends - now), 1))
+        refused = False
 
         def change(record: AccountRecord | None) -> AccountRecord:
+            nonlocal refused
             fresh = record if record and self._is_fresh(record, now) else None
+            if fresh and fresh.locked_until > now:
+                refused = True
+                return fresh
             failures = (fresh.failures if fresh else 0) + 1
             return AccountRecord(failures, now, now + self._lock_seconds(failures))
 
-        record = await self._store.update_account(key, change)
-        if record.locked_until > now:
-            logger.warning("Login locked for account %s", key[:12])
-        await self._store.add_ip_failure(ip_key(ip), now)
+        record = await self._store.update_account(account, change)
+        if refused:
+            await self._store.remove_ip_failure(address, now)
+            return LoginAttempt(
+                account, address, now, math.ceil(record.locked_until - now)
+            )
+        locks = record.locked_until > now
+        return LoginAttempt(account, address, now, 0, locks_account=locks)
+
+    async def record_failure(self, attempt: LoginAttempt) -> None:
+        """The claimed attempt failed: it stays counted; tidy old records."""
+        if attempt.locks_account:
+            logger.warning("Login locked for account %s", attempt.account_key[:12])
         policy = self._policy
         await self._store.prune(
-            now - policy.max_lock_seconds, now - policy.ip_window_seconds
+            attempt.at - policy.max_lock_seconds, attempt.at - policy.ip_window_seconds
         )
 
-    async def record_success(self, email: str) -> None:
-        """Forget an account's failures after it logs in."""
-        await self._store.forget_account(account_key(email))
+    async def record_success(self, attempt: LoginAttempt) -> None:
+        """The claimed attempt logged in: forget the account's failures and
+        take back the IP failure it claimed."""
+        await self._store.forget_account(attempt.account_key)
+        await self._store.remove_ip_failure(attempt.ip_key, attempt.at)
 
     def _lock_seconds(self, failures: int) -> float:
         """0 while failures are free, then base, 2x base, 4x base... up to max."""
@@ -183,14 +233,28 @@ class MemoryThrottleStore:
         """Remove the account's record."""
         self._accounts.pop(key, None)
 
-    async def add_ip_failure(self, key: str, at: float) -> None:
-        """Remember one failure from the address."""
-        self._ip_failures.setdefault(key, deque()).append(at)
-
     async def ip_failures(self, key: str, since: float) -> tuple[int, float | None]:
         """How many failures the address had after `since`, and the earliest."""
         recent = [at for at in self._ip_failures.get(key, ()) if at > since]
         return len(recent), recent[0] if recent else None
+
+    async def claim_ip_failure(
+        self, key: str, at: float, window: float, limit: int
+    ) -> float | None:
+        """Add a failure unless the budget is spent; atomic, as nothing awaits."""
+        recent = [
+            moment for moment in self._ip_failures.get(key, ()) if moment > at - window
+        ]
+        if len(recent) >= limit:
+            return recent[0] + window
+        self._ip_failures.setdefault(key, deque()).append(at)
+        return None
+
+    async def remove_ip_failure(self, key: str, at: float) -> None:
+        """Take back one failure claimed at `at`."""
+        failures = self._ip_failures.get(key)
+        if failures and at in failures:
+            failures.remove(at)
 
     async def prune(self, account_cutoff: float, ip_cutoff: float) -> None:
         """Bound memory by dropping what no longer affects anything."""
@@ -256,11 +320,6 @@ class PostgresThrottleStore:
                 )
             )
 
-    async def add_ip_failure(self, key: str, at: float) -> None:
-        """Remember one failure from the address."""
-        async with self._session_factory() as session, session.begin():
-            session.add(LoginIpFailure(ip_key=key, failed_at=_moment(at)))
-
     async def ip_failures(self, key: str, since: float) -> tuple[int, float | None]:
         """How many failures the address had after `since`, and the earliest."""
         async with self._session_factory() as session:
@@ -273,6 +332,43 @@ class PostgresThrottleStore:
                 )
             ).one()
         return count, earliest.timestamp() if earliest else None
+
+    async def claim_ip_failure(
+        self, key: str, at: float, window: float, limit: int
+    ) -> float | None:
+        """Count and add under a per-address advisory lock, so parallel
+        requests from one address queue here instead of all passing."""
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0)))
+            )
+            count, earliest = (
+                await session.execute(
+                    select(func.count(), func.min(LoginIpFailure.failed_at)).where(
+                        LoginIpFailure.ip_key == key,
+                        LoginIpFailure.failed_at > _moment(at - window),
+                    )
+                )
+            ).one()
+            if count >= limit:  # limit is positive, so `earliest` is set
+                return earliest.timestamp() + window
+            session.add(LoginIpFailure(ip_key=key, failed_at=_moment(at)))
+            return None
+
+    async def remove_ip_failure(self, key: str, at: float) -> None:
+        """Delete one failure the address claimed at `at`."""
+        one = (
+            select(LoginIpFailure.id)
+            .where(
+                LoginIpFailure.ip_key == key, LoginIpFailure.failed_at == _moment(at)
+            )
+            .limit(1)
+            .scalar_subquery()
+        )
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                delete(LoginIpFailure).where(LoginIpFailure.id == one)
+            )
 
     async def prune(self, account_cutoff: float, ip_cutoff: float) -> None:
         """Delete quiet accounts and IP failures older than the cutoffs."""
