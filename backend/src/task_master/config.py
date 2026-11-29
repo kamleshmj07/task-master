@@ -47,12 +47,25 @@ class Settings(BaseSettings):
     login_ip_failures: PositiveInt = 20
     login_ip_window_seconds: PositiveInt = 15 * 60
     completed_task_retention_days: PositiveInt = 90
+    # How emails go out. "console" writes them to the log, for development
+    # only: a log holding working reset links would let its readers take
+    # accounts over. "none" turns password reset off. Unset: "console" in
+    # development and tests, "none" in production.
+    email_backend: Literal["console", "none"] | None = None
+    # The web app's address, for links in emails.
+    app_url: str = "http://localhost:5173"
+    password_reset_lifetime_minutes: PositiveInt = 30
 
     @model_validator(mode="after")
     def check_production(self) -> Self:
         """Refuse to run production with development defaults."""
+        if self.email_backend is None:
+            production = self.environment == "production"
+            self.email_backend = "none" if production else "console"
         if self.environment != "production":
             return self
+        if self.email_backend == "console":
+            raise ValueError("Production must not write emails to the log")
         if not self.cors_origins or any(
             not origin.startswith("https://") for origin in self.cors_origins
         ):

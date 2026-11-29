@@ -189,6 +189,33 @@ class RefreshToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class PasswordReset(Base):
+    """An account's password reset: one row per user, emailed as a link and a code.
+
+    Only keyed hashes of the link token and the 6-digit code are stored. The
+    row also counts emails and wrong codes over a day (from
+    `window_started_at`), so asking again cannot buy endless guesses; it is
+    deleted once the password is reset.
+    """
+
+    __tablename__ = "password_reset"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), unique=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    wrong_codes: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    emails_in_window: Mapped[int] = mapped_column(default=0, server_default="0")
+    wrong_codes_in_window: Mapped[int] = mapped_column(default=0, server_default="0")
+
+
 class Goal(TimestampMixin, Base):
     """An outcome the user is working toward; every task belongs to one."""
 

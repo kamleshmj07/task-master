@@ -93,6 +93,9 @@ export function errorMessage(error: unknown): string {
 const ERROR_CODES: Record<string, string> = {
   LOGIN_BAD_CREDENTIALS: 'Wrong email or password.',
   REGISTER_USER_ALREADY_EXISTS: 'An account with this email already exists.',
+  RESET_CODE_WRONG: "That code isn't right. Check the email and try again.",
+  RESET_INVALID:
+    'Reset codes and links work once, for 30 minutes. This one has expired, was already used, or had too many wrong codes.',
 }
 
 function humanize(detail: string): string {

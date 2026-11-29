@@ -144,8 +144,17 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   refresh token in an `HttpOnly` cookie scoped to `/auth/web`; mobile gets it
   in the body. Reusing a refresh token revokes its family. Failed logins are
   throttled per account (backoff from 1 to 15 minutes) and per IP (20 per 15
-  minutes). Password reset and email verification are not built (no email
-  provider yet). Changing the email or password needs `current_password`;
+  minutes). **Password reset** (`auth/password_reset.py`,
+  `auth/reset_routes.py`, decided 2026-11-29): "Forgot password?" emails a
+  link (`<app_url>/#reset=<token>`) and a 6-digit code; both work once, for
+  30 minutes; 5 wrong codes end a reset; per account at most 5 reset emails
+  and 10 wrong codes a day. Only HMAC hashes are stored; the answer is the
+  same whether or not the email has an account; a reset signs out every
+  session and lifts the re-check pause. Emails go through `mail.py`: only a
+  console sender exists (writes emails to the log), which production
+  refuses; production defaults to `email_backend=none`, so reset is off
+  and the web hides the link until a real provider is added. Email
+  verification is not built. Changing the email or password needs `current_password`;
   Settings has a Change password form (signs out everywhere afterwards).
   Password re-checks (email or password change, account deletion) pause for
   24 hours after 5 wrong passwords in a row (`auth/reauth.py`).
@@ -210,7 +219,9 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
 2. Email provider for password reset and verification (also fixes sign-up
    revealing taken emails).
 3. Parked security findings, to decide together before launch (also in
-   memory): the 24-hour password re-check pause can trap an intruder in.
+   memory, listed in `docs/security.md`): the 24-hour password re-check
+   pause can trap an intruder in; reset emails printed to the log must not
+   reach production.
    Hosting research and options: `docs/hosting-roadmap.md`.
 4. End-to-end browser tests (Playwright).
 5. Later: a fuller Goals and Routines layout pass; the mobile app (shares
