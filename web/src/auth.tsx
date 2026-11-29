@@ -16,8 +16,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void (async () => {
-      if (await refreshSession()) setUser(await loadMe())
-      setLoading(false)
+      try {
+        if (await refreshSession()) setUser(await loadMe())
+      } catch {
+        // API unreachable: show the sign-in page rather than load forever.
+      } finally {
+        setLoading(false)
+      }
     })()
   }, [])
 
@@ -47,9 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
-    await api.POST('/auth/web/logout')
-    setAccessToken(null)
-    setUser(null)
+    try {
+      await api.POST('/auth/web/logout')
+    } finally {
+      setAccessToken(null)
+      setUser(null)
+    }
   }, [])
 
   const deleteAccount = useCallback(async (password: string) => {
