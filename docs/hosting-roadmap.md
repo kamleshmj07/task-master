@@ -60,7 +60,7 @@ The app itself is production-ready; the infrastructure around it is not built.
 | Scheduled job | To do (phase 2): daily clean-up workflow. |
 | Backups | To do (phase 2): nightly backup workflow, then one tested restore. |
 | Monitoring | **Uptime check done** (`uptime.yml`, off until switched on); logs in Vercel. No error tracking yet. |
-| Email | No provider: no password reset or email verification, and sign-up still reveals whether an email is taken. |
+| Email | No provider yet: password reset is built (link and code) but off in production until one is added; no email verification, and sign-up still reveals whether an email is taken. |
 | Code gaps | **None left:** `/health/ready` checks the database; the single-process lock is fixed (see below). |
 | Launch basics | Privacy policy and terms; a way for users to export their data. |
 | Optional | The font loads from Google Fonts; serving it ourselves would avoid sending users to a third party. |
