@@ -991,6 +991,29 @@ legend {
   gap: 6px;
   min-height: 28px;
 }
+.field-action {
+  margin-left: auto;
+}
+
+/* Password reset */
+.code-input {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  min-height: 52px;
+}
+.reset-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--done-bg);
+  color: var(--done-text);
+  display: grid;
+  place-items: center;
+}
+.reset-links {
+  justify-content: space-between;
+}
 .field-head label,
 .field-head .field-label {
   display: inline;

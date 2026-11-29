@@ -73,3 +73,34 @@ class RefreshRequest(BaseModel):
     """Refresh token sent by mobile clients."""
 
     refresh_token: str = Field(min_length=1, max_length=128)
+
+
+class ResetAvailability(BaseModel):
+    """Whether password reset can be offered (an email provider is set up)."""
+
+    available: bool
+
+
+class ResetRequest(BaseModel):
+    """The email to send a reset link and code to."""
+
+    email: str = Field(min_length=3, max_length=320)
+
+
+class ResetCodeRequest(BaseModel):
+    """The 6-digit code from the reset email."""
+
+    email: str = Field(min_length=3, max_length=320)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class ResetToken(BaseModel):
+    """A reset token: from the emailed link, or given for a right code."""
+
+    token: str = Field(min_length=1, max_length=128)
+
+
+class ResetConfirmRequest(ResetToken):
+    """The new password, with the reset token that allows setting it."""
+
+    password: str = Field(min_length=1, max_length=128)

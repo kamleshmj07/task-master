@@ -104,3 +104,22 @@ parameterized queries, no secrets in the repository, Postgres bound to
 localhost, registration cannot set `is_superuser` or `is_verified`, access
 tokens kept in memory on the web, no `dangerouslySetInnerHTML` or `eval`,
 refresh cookie scoped and `SameSite=Strict`.
+
+## Pending security findings (decide before launch)
+
+- **24-hour password re-check pause can trap an intruder in.** A stolen
+  session can trigger the pause on purpose, so the real owner cannot change
+  the password for 24 hours. Parked 2026-11-24.
+- **Reset emails printed to the log (2026-11-29).** Until an email provider
+  is set up, password reset emails are only written to the API log. In
+  production users would never get them, and every working reset link and
+  code would sit in the hosting logs, where anyone who can read them could
+  reset that account (and it breaks "never log tokens"). **Mitigated:** the
+  console sender is for development only (production refuses to start with
+  it), production turns reset off by default, and the web hides "Forgot
+  password?" while it is off. Still open: choose a real provider before
+  launch.
+- **Reset codes guessed by asking again (2026-11-29).** Each reset allows 5
+  wrong codes, so asking for new emails could have bought endless guesses
+  (and flooded the owner's inbox). **Fixed:** per account at most 5 reset
+  emails and 10 wrong codes in 24 hours.

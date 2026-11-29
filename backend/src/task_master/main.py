@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from task_master.auth import reset_routes
 from task_master.auth import routes as auth_routes
 from task_master.auth.lockout import (
     LockoutPolicy,
@@ -27,6 +28,7 @@ from task_master.auth.users import fastapi_users
 from task_master.config import Settings, get_settings
 from task_master.database import create_engine, create_session_factory
 from task_master.logging_setup import configure_logging
+from task_master.mail import create_email_sender
 from task_master.routes import (
     goals,
     health,
@@ -85,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.auth_rate_limit, new_window_store()
     )
     app.state.login_throttle = LoginThrottle(_lockout_policy(settings), throttle_store)
+    app.state.email_sender = create_email_sender(settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -124,6 +127,7 @@ def _include_routers(app: FastAPI, prefix: str) -> None:
     )
     app.include_router(auth_routes.web_router, prefix=prefix)
     app.include_router(auth_routes.mobile_router, prefix=prefix)
+    app.include_router(reset_routes.router, prefix=prefix)
     # Before the fastapi-users router, whose `/users/{id}` would claim "me".
     app.include_router(auth_routes.account_router, prefix=prefix)
     app.include_router(

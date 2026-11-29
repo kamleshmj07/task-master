@@ -18,6 +18,8 @@ vi.mock('@/api', async (importOriginal) => ({
 
 beforeEach(() => {
   refreshSession.mockReset()
+  mockApi.GET.mockReset()
+  mockApi.GET.mockReturnValue(ok({ available: false }))
 })
 
 describe('App', () => {

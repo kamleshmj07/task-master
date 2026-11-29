@@ -101,6 +101,8 @@ class TestProductionSurface:
             {"cors_origins": []},
             {"cors_origins": ["*"]},
             {"auth_secret": SecretStr("short")},
+            # Emails in the log would put working reset links in it.
+            {"email_backend": "console"},
         ],
     )
     def test_refuses_development_defaults_in_production(
@@ -114,6 +116,18 @@ class TestProductionSurface:
 
         with pytest.raises(ValueError, match="Production"):
             make_settings(**(production | fields))
+
+    def test_production_turns_emails_off_by_default(self) -> None:
+        settings = make_settings(
+            environment="production",
+            cors_origins=["https://app.example.com"],
+            auth_secret=SecretStr("x" * 32),
+        )
+
+        assert settings.email_backend == "none"
+
+    def test_development_prints_emails_by_default(self) -> None:
+        assert make_settings().email_backend == "console"
 
 
 class TestRateLimits:
