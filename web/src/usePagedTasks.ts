@@ -1,5 +1,5 @@
 import type { TaskCounts, TaskRead, TaskView } from '@task-master/api-client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '@/api'
 
@@ -46,30 +46,41 @@ export function usePagedTasks(view: TaskView, goal: GoalFilter) {
     setCounts(data ?? null)
   }, [goal])
 
+  // Each full load takes a number; only the latest one may set the list, so a
+  // reload built for the previous view cannot land after the new view's load.
+  const latest = useRef(0)
+  const loadingMore = useRef(false)
+
   useEffect(() => {
-    let current = true
+    const request = ++latest.current
     void (async () => {
       const [first] = await Promise.all([fetchFirst(view, goal, PAGE_SIZE), loadCounts()])
-      if (current) setTasks(first)
+      if (request === latest.current) setTasks(first)
     })()
-    return () => {
-      current = false
-    }
   }, [view, goal, loadCounts])
 
   const loaded = tasks?.length ?? 0
 
   const reload = useCallback(async () => {
+    const request = ++latest.current
     const [refreshed] = await Promise.all([
       fetchFirst(view, goal, Math.max(loaded, PAGE_SIZE)),
       loadCounts(),
     ])
-    setTasks(refreshed)
+    if (request === latest.current) setTasks(refreshed)
   }, [view, goal, loaded, loadCounts])
 
   const loadMore = useCallback(async () => {
-    const page = await fetchPage(view, goal, loaded)
-    setTasks((previous) => [...(previous ?? []), ...page])
+    // A second click before the first page arrives would fetch it again.
+    if (loadingMore.current) return
+    loadingMore.current = true
+    const request = latest.current
+    try {
+      const page = await fetchPage(view, goal, loaded)
+      if (request === latest.current) setTasks((previous) => [...(previous ?? []), ...page])
+    } finally {
+      loadingMore.current = false
+    }
   }, [view, goal, loaded])
 
   const total = counts?.[view] ?? loaded

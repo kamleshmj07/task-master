@@ -110,6 +110,13 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
+  it('shows sign-in when the API cannot be reached on load', async () => {
+    refreshSession.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
   it('has no accessibility violations on the sign-in page', async () => {
     refreshSession.mockResolvedValue(false)
     const { container } = render(<App />)

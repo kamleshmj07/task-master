@@ -51,9 +51,24 @@ describe('fetchWithRefresh', () => {
   it('never refreshes for auth calls', async () => {
     fetchMock.mockResolvedValueOnce(status(401))
 
-    await fetchWithRefresh(new Request('http://api.test/auth/web/logout'))
+    await fetchWithRefresh(new Request('http://api.test/auth/web/login', { method: 'POST' }))
 
     expect(fetchMock.mock.calls.length).toBe(1)
+  })
+
+  it('refreshes and retries logout when the access token has expired', async () => {
+    fetchMock
+      .mockResolvedValueOnce(status(401))
+      .mockResolvedValueOnce(status(200, { access_token: 'new-token' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    const response = await fetchWithRefresh(
+      new Request('http://api.test/auth/web/logout', { method: 'POST' }),
+    )
+
+    const retried = fetchMock.mock.calls[2]?.[0] as Request
+    expect(response.status).toBe(204)
+    expect(retried.headers.get('Authorization')).toBe('Bearer new-token')
   })
 })
 

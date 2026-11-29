@@ -46,10 +46,19 @@ export function isAuthPath(url: string, apiUrl: string = API_URL): boolean {
   return new URL(url, 'https://placeholder.invalid').pathname.startsWith(`${base}/auth/`)
 }
 
+/**
+ * Auth calls never refresh (that would loop), except logout: it needs a live
+ * access token, or an idle user's refresh cookie is never revoked.
+ */
+function refreshesOn401(url: string): boolean {
+  const path = new URL(url, 'https://placeholder.invalid').pathname
+  return !isAuthPath(url) || path.endsWith('/auth/web/logout')
+}
+
 export async function fetchWithRefresh(request: Request): Promise<Response> {
   const retry = request.clone()
   const response = await fetch(request)
-  if (response.status !== 401 || isAuthPath(request.url) || !(await refreshSession())) {
+  if (response.status !== 401 || !refreshesOn401(request.url) || !(await refreshSession())) {
     return response
   }
   retry.headers.set('Authorization', `Bearer ${accessToken ?? ''}`)

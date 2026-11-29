@@ -10,8 +10,14 @@ the user chose the Soft graphite shade over deep ocean and dusk plum.
 The brief: upbeat and new, easy on the eyes, nothing gaudy, simple UX.
 
 - Soft graphite room (`--ink #1e1f24`, `--slate #292b32`), warm paper text
-  (`--paper #f2ede3`). One lamp: amber `--lamp #f6c25a` marks **only** the
-  next step and keyboard focus. Green = done, red = overdue or lost.
+  (`--paper #f2ede3`). One lamp: amber `--lamp #f6c25a` is the accent.
+  Its big job is the next step (large amber line, amber left edge) and
+  keyboard focus. It is also kept, on purpose (decided 2026-11-29), for
+  small accents: the logo and decorative icons (onboarding lamp, empty
+  states, coach tips), the notification count and unread dot, link-style
+  and `ghost.accent` buttons, and short highlight text (postponement fix,
+  Today's start line, examples). Never on primary buttons, task row
+  edges, goal colours, or large fills. Green = done, red = overdue or lost.
 - Goal colours (`--goal-sky` … `--goal-aqua`, stored per goal as `color`)
   are the one bold idea: a dot on task facts and filter chips, a badge and
   progress bar on goal cards. Never on a task row's edge (that is the
