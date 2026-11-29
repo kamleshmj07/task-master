@@ -89,22 +89,24 @@ async def _authenticate(
     throttle: LoginThrottle = request.app.state.login_throttle
     ip = request.client.host if request.client else "unknown"
     email = credentials.username
-    wait = await throttle.retry_after(ip, email)
-    if wait:
+    # Claimed (and counted as a failure) before the slow password check, so
+    # parallel guesses cannot all get past the throttle.
+    attempt = await throttle.start_attempt(ip, email)
+    if attempt.retry_after:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many failed logins; try again later",
-            headers={"Retry-After": str(wait)},
+            headers={"Retry-After": str(attempt.retry_after)},
         )
     user = await users.authenticate(credentials)
     if user is None or not user.is_active:
-        await throttle.record_failure(ip, email)
+        await throttle.record_failure(attempt)
         logger.warning("Failed login attempt")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=ErrorCode.LOGIN_BAD_CREDENTIALS,
         )
-    await throttle.record_success(email)
+    await throttle.record_success(attempt)
     return user
 
 
