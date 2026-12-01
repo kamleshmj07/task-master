@@ -199,41 +199,76 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
 - Line endings are LF (`.gitattributes`). On Windows, write files from
   Python with `encoding="utf-8", newline="\n"`, or cp1252 and CRLF creep in.
 
-## Status (2026-11-25, end of session)
+## Status (2026-11-29, end of session)
 
-- `master` at `7f277cf` has everything: PRs #1–#7 as before, #8 ("First
-  light" restyle, goal colours, routine 7-day dots), #9 (rate limits and
-  login throttle shared through Postgres; single-process lock removed), #10
-  (Vercel phase 1: API prefix, pooled database mode, `/health/ready`,
-  `vercel.json`, switchable uptime check). All merged after CI passed.
-- Branches: only `master`, `hosting-readiness` (merged #9, renamed from
-  `feature/shared-rate-limits` at the user's request) and
-  `task-master-vercel` (the Vercel work; continue phases 2+ there). Older
-  feature branches were deleted at the user's request. Before new work on
-  another topic, suggest a branch and wait for the OK. Each branch reaches
-  `master` through a PR, merged once CI passes.
+- `master` at `b8b5b93` has everything: PRs #1–#10 as before, then #11
+  (UI review fixes: sign-out after idle, stuck loading screen, list and
+  plan loading races; amber rule reworded), #12 (login throttle and
+  password re-checks count attempts before the password check), #13
+  (password reset by link or 6-digit code; emails printed to the log in
+  development only, reset off in production until a provider exists) and
+  #14 (Vercel phase 2: deploy, clean-up and backup workflows). All merged
+  after CI passed.
+- Branches: `master` (what production deploys) and `task-master-vercel`
+  (the Vercel working branch; it reaches `master` by PR). `hosting-readiness`,
+  `claude-review`, `backend-auth-races` and `feature/password-reset` are
+  fully merged and have no commits of their own: safe to delete when the
+  user says so. Before new work on another topic, suggest a branch and wait for
+  the OK. Each branch reaches `master` through a PR, merged once CI passes.
 - PRs are opened without a reviewer for now: the reviewer rule in
   `C:\dev\.claude\rules\backend.md` is temporarily switched off. Commit
   messages and PR bodies never mention the tool used.
-- Dev database migrated to `9c41e07b2d58` (head).
-- Tests: 587 backend (98.5% coverage), 225 web, 3 api-client, all passing.
+- Dev database migrated to `3f8a2c71d4e9` (head).
+- Tests: 628 backend (98.7% coverage), 240 web, 3 api-client, all passing.
+- After backend edits, check that the running API serves the new code: on
+  Windows `uvicorn --reload` once hung mid-reload and kept serving old code.
 - Mockups: "Task Master – First light" canvas
-  https://claude.ai/artifact/DcuuCsDsedKjBc9RX2fhUD (Soft graphite chosen).
+  https://claude.ai/artifact/DcuuCsDsedKjBc9RX2fhUD (Soft graphite chosen);
+  "Task Master – Password reset" canvas
+  https://claude.ai/artifact/U9qU4TC1YHfwGXuMf3au9p.
 
 ## Next steps (ask the user which first)
 
-1. Vercel hosting, continue on `task-master-vercel` (roadmap at the top of
-   `docs/hosting-roadmap.md`, guide in `docs/vercel-deployment.md`):
-   phase 2 workflows (migrate then deploy, daily clean-up, nightly backup),
-   then accounts, first deploy, smoke test, turn on the uptime check.
-2. Email provider for password reset and verification (also fixes sign-up
-   revealing taken emails).
-3. Parked security findings, to decide together before launch (also in
-   memory, listed in `docs/security.md`): the 24-hour password re-check
-   pause can trap an intruder in; reset emails printed to the log must not
-   reach production.
-   Hosting research and options: `docs/hosting-roadmap.md`.
+1. Go live on Vercel, on `task-master-vercel` (roadmap at the top of
+   `docs/hosting-roadmap.md`, guide in `docs/vercel-deployment.md`): phase
+   3 accounts (Vercel Hobby, Neon Free, auth secret), phase 4 first deploy
+   (environment variables, GitHub secrets, then `PRODUCTION=on`), phase 5
+   smoke test, uptime check on, and one tested backup restore. Save the
+   backup passphrase and auth secret in a password manager before pasting
+   them anywhere: GitHub never shows a secret again. No domain is needed
+   for this soft launch.
+   **Progress (2026-12-01):** phase 3 done (Vercel Hobby, Neon Free in
+   Singapore, secrets in the user's password manager). Phase 4: project
+   created at https://anti-procrastinator.vercel.app (function region
+   Singapore, Neon connected) and its environment variables set. **Open
+   issue:** the import created a second, private repository
+   `kamleshmj07/anti-procrastinator` (one-commit copy, no workflows), and
+   the GitHub secrets and `PRODUCTION` went there, so the deploy run from
+   `task-master` skipped itself. The user chose to keep the copy for now
+   (see `docs/vercel-deployment.md`, step 4). Review (2026-12-01): the copy
+   is safe to delete. Deploys come from `task-master` through the Vercel CLI
+   with the project ID, and Vercel's Git deploys are off. The copy has no
+   deployments, webhooks or workflows. Deleting it also removes a spare
+   copy of the secrets. Waiting for the user's go-ahead. The secrets and `PRODUCTION=on`
+   were then added to `task-master` too, and the first deploy succeeded
+   (run 46655353530): `/api/health` and `/api/health/ready` answer ok.
+   **Phase 4 done.** Phase 5: the user tested the web app (2026-12-01); the
+   phone test is still to do. Then turn on the uptime check
+   (`UPTIME_CHECK=on`, `APP_URL`), one backup run and one tested restore.
+2. Email sender: SMTP (`email_backend=smtp`), Gmail with an app password
+   for now (no domain needed), Brevo or Resend over SMTP once a domain
+   exists. Credentials go in `backend/.env`, never in chat. Suggested
+   branch `feature/email-smtp` from `master`. Then email verification
+   (also fixes sign-up revealing taken emails).
+3. Pending security findings, to decide together before launch (listed in
+   `docs/security.md`, also in memory): the 24-hour password re-check
+   pause can trap an intruder in; choose a real email provider before a
+   public launch.
 4. End-to-end browser tests (Playwright).
 5. Later: a fuller Goals and Routines layout pass; the mobile app (shares
    `packages/api-client`); premium features (postponement insights, weekly
    review, LLM review).
+6. Feature ideas from the user, not designed yet: "suggest again after a
+   quarter / 6 / 9 / 12 months" for a task, and an optional daily review
+   linked to the tasks done (later read by an LLM for insights). Details
+   and open questions in `docs/feature-ideas.md`.
