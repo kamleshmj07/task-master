@@ -210,11 +210,10 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   #14 (Vercel phase 2: deploy, clean-up and backup workflows). All merged
   after CI passed.
 - Branches: `master` (what production deploys) and `task-master-vercel`
-  (the Vercel working branch; it reaches `master` by PR). `hosting-readiness`,
-  `claude-review`, `backend-auth-races` and `feature/password-reset` are
-  fully merged and have no commits of their own: safe to delete when the
-  user says so. Before new work on another topic, suggest a branch and wait for
-  the OK. Each branch reaches `master` through a PR, merged once CI passes.
+  (the Vercel working branch). The merged branches were deleted on
+  2026-12-01. Before new work on another topic, suggest a branch and wait
+  for the OK. Each branch reaches `master` through a PR, merged once CI
+  passes. A merge to `master` deploys to production on its own.
 - PRs are opened without a reviewer for now: the reviewer rule in
   `C:\dev\.claude\rules\backend.md` is temporarily switched off. Commit
   messages and PR bodies never mention the tool used.
@@ -240,17 +239,13 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
    **Progress (2026-12-01):** phase 3 done (Vercel Hobby, Neon Free in
    Singapore, secrets in the user's password manager). Phase 4: project
    created at https://anti-procrastinator.vercel.app (function region
-   Singapore, Neon connected) and its environment variables set. **Open
-   issue:** the import created a second, private repository
-   `kamleshmj07/anti-procrastinator` (one-commit copy, no workflows), and
-   the GitHub secrets and `PRODUCTION` went there, so the deploy run from
-   `task-master` skipped itself. The user chose to keep the copy for now
-   (see `docs/vercel-deployment.md`, step 4). Review (2026-12-01): the copy
-   is safe to delete. Deploys come from `task-master` through the Vercel CLI
-   with the project ID, and Vercel's Git deploys are off. The copy has no
-   deployments, webhooks or workflows. Deleting it also removes a spare
-   copy of the secrets. Waiting for the user's go-ahead. The secrets and `PRODUCTION=on`
-   were then added to `task-master` too, and the first deploy succeeded
+   Singapore, Neon connected) and its environment variables set. The
+   import also created a one-commit copy repository,
+   `kamleshmj07/anti-procrastinator`, and the GitHub secrets went there
+   first, so the first deploy skipped itself; the user deleted the copy on
+   2026-12-01 (resolved, see `docs/vercel-deployment.md`, step 4). The
+   secrets and `PRODUCTION=on` were then added to `task-master` too, and
+   the first deploy succeeded
    (run 46655353530): `/api/health` and `/api/health/ready` answer ok.
    **Phase 4 done.** Phase 5: the user tested the web app (2026-12-01); the
    phone test is still to do. Then turn on the uptime check
