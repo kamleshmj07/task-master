@@ -40,8 +40,9 @@ jobs:
           echo "::add-mask::$url"
           export PGURL="$url"
           stamp="$(date -u +%Y-%m-%dT%H%MZ)"
-          # Same Postgres major version as Neon and CI, so pg_dump matches.
-          docker run --rm -e PGURL postgres:17.6-alpine \
+          # Same Postgres version as Neon (18) and CI: pg_dump refuses to
+          # dump a server newer than itself.
+          docker run --rm -e PGURL postgres:18.7-alpine \
             sh -c 'pg_dump --format=custom --no-owner --no-privileges "$PGURL"' \
             > "$RUNNER_TEMP/backup.dump"
           test -s "$RUNNER_TEMP/backup.dump"

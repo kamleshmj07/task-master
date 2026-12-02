@@ -394,7 +394,7 @@ To restore (test this once into a scratch database, so you know it works):
    (asks for the passphrase).
 3. Restore into an empty database with a libpq URL (`postgresql://…?sslmode=require`):
    `pg_restore --no-owner --no-privileges --dbname "$URL" backup.dump`.
-   Use `pg_restore` from Postgres 17 or newer.
+   Use `pg_restore` from Postgres 18 or newer (Neon runs Postgres 18).
 
 ## Part E: check it
 
