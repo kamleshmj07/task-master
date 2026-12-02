@@ -248,30 +248,18 @@ Vercel → Add New → Project → import `task-master`:
   points at `web` and `backend`)
 - **Function region** (Settings → Functions): the same region as Neon.
 
-**Open issue (2026-12-01): the import made a second repository.** Importing
-the project created a new private repository,
-`kamleshmj07/anti-procrastinator`: a one-commit copy of the code ("Initial
-commit") with no history and **no `.github` workflows**, and the Vercel
-project is likely linked to it. The GitHub secrets and the `PRODUCTION`
-variable of step 6 were then added there, so the real repository
-(`task-master`) had none and the first deploy skipped itself. The real
-repository is still `task-master`: every workflow runs only there. Why the
-copy was made (probably Vercel's "clone/create repository" path instead of
-importing the existing one) and what to do with it (delete it, or delete it
-and rename `task-master`) is still to decide; the copy is kept for now.
-Until then: add the step 6 secrets to `task-master`, and keep the copy
-untouched. Secrets cannot be moved between repositories, only entered again.
-
-*Review (2026-12-01): the copy can be deleted.* Production deploys come
-from `task-master`'s workflow, which uploads the files with the Vercel CLI
-and the project ID, so nothing depends on the project's Git link
-(`git.deploymentEnabled` is false). The copy has no deployments, webhooks or
-workflows, and only a spare set of the five secrets plus `PRODUCTION`.
-Deleting it removes that spare copy. To do it: GitHub → `anti-procrastinator`
-→ Settings → Delete this repository. Then, if you like, open Vercel → project
-→ Settings → Git and connect `task-master` instead. With Git deploys off,
-that link only shows commit details. Renaming `task-master` is optional and
-not needed.
+**Watch out: import the existing repository, don't create a new one.**
+On the first go-live (2026-12-01), Vercel's new-project flow created a
+private one-commit copy, `kamleshmj07/anti-procrastinator`, instead of
+using `task-master`. The GitHub secrets and `PRODUCTION` of step 6 then went
+into the copy, so `task-master` had none and the first deploy skipped
+itself. The fix was to add the secrets to `task-master` (secrets cannot be
+moved, only entered again) and delete the copy, which the owner did on
+2026-12-01. Nothing depended on the copy. Deploys come from `task-master`'s
+workflow through the Vercel CLI and the project ID, and Vercel's own Git
+deploys are off (`git.deploymentEnabled` is false). If you like, connect
+`task-master` under Vercel → project → Settings → Git. That link only shows
+commit details.
 
 Vercel Hobby protects **preview** deployments behind a Vercel sign-in by
 default; the production address stays public. That is fine.
@@ -424,6 +412,21 @@ the latest migration, with every table's rows present.
    is still on: you are not locked out, which shows visitor addresses are
    seen correctly.
 7. Run the `cleanup` workflow by hand once; it succeeds.
+
+### 12. Checklist after 60 days
+
+The nightly backup, the daily clean-up and the uptime check are scheduled
+GitHub workflows. In a public repository, GitHub switches scheduled
+workflows off after 60 days without activity (such as commits). It sends a
+warning email first, which is easy to miss, and once they are off they do
+not fail, they just stop, so no failure email arrives either. A break from
+coding could leave production without backups.
+
+- Make a commit at least every couple of months, even a small one.
+- Now and then, open Actions → Backup (and Clean-up, Uptime check) and check
+  the latest run is recent. If GitHub has switched a workflow off, it shows
+  a banner there with a button to turn it back on.
+- After turning one back on, run Backup by hand once and check it succeeds.
 
 ## Part F: later, your own domain
 
