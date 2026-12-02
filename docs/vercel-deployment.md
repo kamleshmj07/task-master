@@ -390,11 +390,23 @@ To restore (test this once into a scratch database, so you know it works):
 
 1. Actions → Backup → a run → download the `task-master-backup-…` artifact
    and unzip it.
-2. Decrypt: `gpg --decrypt --output backup.dump task-master-….dump.gpg`
-   (asks for the passphrase).
+2. Decrypt: `gpg --pinentry-mode loopback --decrypt --output backup.dump task-master-….dump.gpg`
+   (asks for the passphrase in the terminal). On Windows run it in your own
+   Git Bash window: started from a tool without a terminal, gpg can hang
+   waiting for its passphrase window.
 3. Restore into an empty database with a libpq URL (`postgresql://…?sslmode=require`):
    `pg_restore --no-owner --no-privileges --dbname "$URL" backup.dump`.
-   Use `pg_restore` from Postgres 17 or newer.
+   Use `pg_restore` from Postgres 18 or newer (Neon runs Postgres 18).
+   A throwaway database works too:
+   `docker run -d --rm --name restore-test -e POSTGRES_PASSWORD=x postgres:18.7-alpine`,
+   then `docker cp backup.dump restore-test:/tmp/` and
+   `docker exec restore-test pg_restore -U postgres --no-owner --no-privileges --exit-on-error -d postgres /tmp/backup.dump`
+   (in Git Bash, set `MSYS_NO_PATHCONV=1` first so `/tmp/…` is not turned
+   into a Windows path). Delete the decrypted file afterwards.
+
+**Restore tested on 2026-12-02:** the backup from run 46875633548 decrypted
+with the saved passphrase and restored with no errors into Postgres 18.7, at
+the latest migration, with every table's rows present.
 
 ## Part E: check it
 
