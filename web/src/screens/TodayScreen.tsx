@@ -14,6 +14,7 @@ import { api, errorMessage } from '@/api'
 import { useAuth } from '@/authContext'
 import { type GoalLabel, GoalTag } from '@/components/GoalTag'
 import { LightTheLamp } from '@/components/LightTheLamp'
+import { RemindersStoppedNote } from '@/components/RemindersStoppedNote'
 import { Modal } from '@/components/Modal'
 import { describeRepeat, goalsById, loadGoals, plural, timeLimitLabel } from '@/data'
 import { addDays, dueLabel, formatDay, todayIso } from '@/dates'
@@ -150,6 +151,8 @@ export function TodayScreen() {
           {error}
         </p>
       )}
+
+      {isToday && <RemindersStoppedNote />}
 
       {showLamp && onboarding.data && (
         <LightTheLamp

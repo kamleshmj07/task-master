@@ -140,6 +140,27 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
     of use
   - one summary a day when open tasks are due in the next 3 days
   Each opens Goals or Tasks from the bell. Tips are never stored.
+- **Phone reminders** (Web Push; `push.py`, `reminders.py`, `routes/push.py`,
+  `RemindersCard.tsx`, `public/sw.js`; decided 2026-12-02, mockup on the
+  "Task Master – Reminders" canvas): per phone (subscription), a morning
+  reminder (first open task of today's three and its next step, or "pick
+  today's three" when suggestions wait), an evening reminder (routines still
+  open) and, with the morning one, the bell's new alerts (at most 3). Hours
+  are whole hours in the user's time zone (default 08:00 and 19:00); the
+  hourly `reminders.yml` workflow calls `POST /push/send-due` with
+  `CRON_SECRET`, and a missed run is made up for 3 hours. Nothing is sent
+  when there is nothing to do. Endpoints must belong to a known push service
+  (SSRF allowlist); at most 10 phones per account; gone phones are dropped.
+  iPhones need the app on the home screen first (the card explains how).
+  Off until VAPID keys are set (`docs/vercel-deployment.md`, step 13).
+  Stopped reminders (decided 2026-12-02), three layers: the web app renews a
+  subscription made with an old VAPID key by itself when it opens
+  (`web/src/reminders.ts`, no new prompt); the server tracks `last_sent_at`
+  and `failing_since` per phone and, after 5 days of failures, puts one
+  `reminders_stopped` note under the bell (opens Settings); and a phone
+  where reminders were turned on (browser storage flag) but no longer reach
+  it shows "Reminders stopped on this phone" on Today ("Not now" hides it for
+  the day) and in the Reminders card. Keep the VAPID keys unchanged.
 - **Account**: `display_name` is asked on first sign-in (welcome dialog,
   cannot be skipped). `DELETE /users/me` with the current password deletes
   everything the user owns.

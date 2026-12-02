@@ -415,18 +415,54 @@ the latest migration, with every table's rows present.
 
 ### 12. Checklist after 60 days
 
-The nightly backup, the daily clean-up and the uptime check are scheduled
-GitHub workflows. In a public repository, GitHub switches scheduled
+The nightly backup, the daily clean-up, the uptime check and the hourly
+reminders are scheduled GitHub workflows. In a public repository, GitHub switches scheduled
 workflows off after 60 days without activity (such as commits). It sends a
 warning email first, which is easy to miss, and once they are off they do
 not fail, they just stop, so no failure email arrives either. A break from
 coding could leave production without backups.
 
 - Make a commit at least every couple of months, even a small one.
-- Now and then, open Actions → Backup (and Clean-up, Uptime check) and check
+- Now and then, open Actions → Backup (and Clean-up, Uptime check, Reminders) and check
   the latest run is recent. If GitHub has switched a workflow off, it shows
   a banner there with a button to turn it back on.
 - After turning one back on, run Backup by hand once and check it succeeds.
+
+### 13. Phone reminders
+
+Reminders are off until the API has a VAPID key pair (it signs each push so
+the browsers' push services accept it) and the hourly workflow has a secret
+to call the API with.
+
+1. Make the key pair on your computer, from `backend/`:
+   `uv run python -m task_master.push keys`. It prints two lines. Save both
+   in your password manager first, and keep them unchanged. If the pair
+   ever changes, each phone renews its subscription the next time the app
+   is opened there; a phone not opened for 5 days puts a "Reminders stopped"
+   note under the bell instead.
+2. Make a secret for the workflow: `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+   Save it in your password manager too.
+3. Vercel → the project → Settings → Environment Variables (Production):
+
+   | Name | Value |
+   | --- | --- |
+   | `TASK_MASTER_VAPID_PUBLIC_KEY` | the first printed value |
+   | `TASK_MASTER_VAPID_PRIVATE_KEY` | the second printed value |
+   | `TASK_MASTER_CRON_SECRET` | the secret from step 2 |
+
+   Redeploy (or merge anything to `master`) so the API picks them up.
+4. GitHub → Settings → Secrets and variables → Actions: secret
+   `CRON_SECRET` (the same value as `TASK_MASTER_CRON_SECRET`), and
+   variable `REMINDERS` = `on`.
+5. Run the `Reminders` workflow by hand once; it succeeds and prints
+   `{"sent":0,…}` or more.
+6. On the phone: open the app from the home screen → Settings →
+   Reminders → Turn on reminders → Send a test reminder.
+
+The workflow runs at five past every hour (`.github/workflows/reminders.yml`)
+and wakes the database each time, about 2 hours a day in all, within Neon's
+free plan. Production refuses a `TASK_MASTER_CRON_SECRET` under 32
+characters.
 
 ## Part F: later, your own domain
 

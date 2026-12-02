@@ -1,0 +1,44 @@
+# Hourly phone reminders: asks the API to send every reminder now due.
+#
+# The API decides what is due (each phone's morning and evening hour in its
+# owner's time zone) and skips anything already sent that day, so a late or
+# repeated run is harmless. Runs at five past the hour: GitHub often starts
+# scheduled runs a few minutes late, and the hour itself is the busiest.
+#
+# Off until the repository variables PRODUCTION and REMINDERS are both "on"
+# (and APP_URL is set). Secret: CRON_SECRET, the same value as the API's
+# TASK_MASTER_CRON_SECRET. Each run wakes the database for a few minutes,
+# which Neon's free plan allows at this rate (about 2 hours a day).
+name: Reminders
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    if: vars.PRODUCTION == 'on' && vars.REMINDERS == 'on' && vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the reminders now due
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set" >&2
+            exit 1
+          fi
+          # Retries give a sleeping database time to wake up. The secret goes
+          # in a header read from stdin, so it never appears in the process list.
+          printf 'Authorization: Bearer %s\n' "$CRON_SECRET" |
+            curl --fail --silent --show-error --max-time 60 \
+              --retry 3 --retry-delay 20 --retry-all-errors \
+              --request POST --header @- \
+              "${APP_URL%/}/api/push/send-due"
+          echo

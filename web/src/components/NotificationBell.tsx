@@ -11,6 +11,7 @@ const DESTINATIONS: Record<NotificationRead['kind'], { screen: ScreenName; actio
   goal_done: { screen: 'goals', action: 'Open goals' },
   goal_stale: { screen: 'goals', action: 'Open goals' },
   tasks_due_soon: { screen: 'tasks', action: 'Review tasks' },
+  reminders_stopped: { screen: 'settings', action: 'Open settings' },
 }
 
 /**
