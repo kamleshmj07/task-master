@@ -401,6 +401,21 @@ To restore (test this once into a scratch database, so you know it works):
    seen correctly.
 7. Run the `cleanup` workflow by hand once; it succeeds.
 
+### 12. Checklist after 60 days
+
+The nightly backup, the daily clean-up and the uptime check are scheduled
+GitHub workflows. In a public repository, GitHub switches scheduled
+workflows off after 60 days without activity (such as commits). It sends a
+warning email first, which is easy to miss, and once they are off they do
+not fail, they just stop, so no failure email arrives either. A break from
+coding could leave production without backups.
+
+- Make a commit at least every couple of months, even a small one.
+- Now and then, open Actions → Backup (and Clean-up, Uptime check) and check
+  the latest run is recent. If GitHub has switched a workflow off, it shows
+  a banner there with a button to turn it back on.
+- After turning one back on, run Backup by hand once and check it succeeds.
+
 ## Part F: later, your own domain
 
 No code changes needed:

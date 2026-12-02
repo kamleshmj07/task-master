@@ -32,7 +32,9 @@ specific to this repo.
 | `.github/workflows/ci.yml` | backend, frontend and api-contract jobs; runs on PRs and pushes to `master` |
 
 npm workspaces (pnpm is not installed). Postgres 17 in Docker on
-`127.0.0.1:5434`, with a `task_master_test` database for tests.
+`127.0.0.1:5434`, with a `task_master_test` database for tests. CI and
+the backup use Postgres 18.7, like Neon; moving dev to 18 needs a dump and
+restore of the dev data (not done yet).
 
 ## Everyday commands
 
@@ -199,7 +201,7 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
 - Line endings are LF (`.gitattributes`). On Windows, write files from
   Python with `encoding="utf-8", newline="\n"`, or cp1252 and CRLF creep in.
 
-## Status (2026-11-29, end of session)
+## Status (2026-12-02)
 
 - `master` at `b8b5b93` has everything: PRs #1–#10 as before, then #11
   (UI review fixes: sign-out after idle, stuck loading screen, list and
@@ -207,8 +209,11 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   password re-checks count attempts before the password check), #13
   (password reset by link or 6-digit code; emails printed to the log in
   development only, reset off in production until a provider exists) and
-  #14 (Vercel phase 2: deploy, clean-up and backup workflows). All merged
-  after CI passed.
+  #14 (Vercel phase 2: deploy, clean-up and backup workflows). Then #15
+  (feature ideas, lockfile fix), #17 (phone layout: card text gets the full
+  width; buttons and week dots go under it) and #18 (backups and CI on
+  Postgres 18 to match Neon). All merged after CI passed; production runs
+  `master`.
 - Branches: `master` (what production deploys) and `task-master-vercel`
   (the Vercel working branch). The merged branches were deleted on
   2026-12-01. Before new work on another topic, suggest a branch and wait
@@ -218,7 +223,8 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   `C:\dev\.claude\rules\backend.md` is temporarily switched off. Commit
   messages and PR bodies never mention the tool used.
 - Dev database migrated to `3f8a2c71d4e9` (head).
-- Tests: 628 backend (98.7% coverage), 240 web, 3 api-client, all passing.
+- Tests: 628 backend (98.7% coverage), 245 web, 3 api-client, all passing.
+  Run checks with their exit codes: `tail` once hid a web typecheck error.
 - After backend edits, check that the running API serves the new code: on
   Windows `uvicorn --reload` once hung mid-reload and kept serving old code.
 - Mockups: "Task Master – First light" canvas
@@ -247,9 +253,17 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
    secrets and `PRODUCTION=on` were then added to `task-master` too, and
    the first deploy succeeded
    (run 46655353530): `/api/health` and `/api/health/ready` answer ok.
-   **Phase 4 done.** Phase 5: the user tested the web app (2026-12-01); the
-   phone test is still to do. Then turn on the uptime check
-   (`UPTIME_CHECK=on`, `APP_URL`), one backup run and one tested restore.
+   **Phase 4 done.** **Phase 5 done (2026-12-02):** web and iPhone tested
+   (phone layout fixed in #17); the nightly backup had failed on a
+   Postgres version mismatch (pg_dump 17, Neon 18), fixed in #18; a backup
+   was run by hand and restored cleanly (`docs/vercel-deployment.md`, step
+   10); the uptime check is on (`UPTIME_CHECK=on`, `APP_URL`). **The soft
+   launch is live.** Phases 6–7 (own domain, public launch) come later.
+   **Checklist after 60 days** (`docs/vercel-deployment.md`, step 12):
+   GitHub switches scheduled workflows (backup, clean-up, uptime) off in a
+   public repository after 60 days without activity, silently. Commit at
+   least every couple of months, and check Actions → Backup now and then.
+   Remind the user when a session starts after a long gap.
 2. Email sender: SMTP (`email_backend=smtp`), Gmail with an app password
    for now (no domain needed), Brevo or Resend over SMTP once a domain
    exists. Credentials go in `backend/.env`, never in chat. Suggested
