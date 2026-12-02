@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -6,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 // jsdom does no layout, so this guards the phone rules in the stylesheet itself.
 // Regression: on an iPhone the buttons or week dots beside a card's text kept
 // their width and squeezed the text into a column a few letters wide.
-const css = readFileSync(resolve(__dirname, 'index.css'), 'utf8')
+// Read from disk: Vitest turns CSS imports (even `?raw`) into empty strings.
+// Vitest runs in the web workspace, so paths start from web/.
+const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 /** Every rule inside `@media (max-width: 720px)` blocks, joined. */
 function phoneRules(): string {
