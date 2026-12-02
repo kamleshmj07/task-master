@@ -105,7 +105,8 @@ describe('App', () => {
     signedInAs('Ada Lovelace')
     render(<App />)
 
-    await userEvent.click(await screen.findByRole('button', { name: /Ada Lovelace/ }))
+    // Named in full even on phones, where only the initials show.
+    await userEvent.click(await screen.findByRole('button', { name: 'Account: Ada Lovelace' }))
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 

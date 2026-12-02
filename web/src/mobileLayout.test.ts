@@ -48,3 +48,25 @@ describe('phone layout of cards', () => {
     expect(rules).toMatch(/\.routine-due > \.grow \{ grid-column: 2 \/ -1; \}/)
   })
 })
+
+describe('phone layout of Today and pop-ups', () => {
+  const rules = phoneRules()
+  const allRules = css.replace(/\s+/g, ' ')
+
+  it('puts a task’s Steps button under its title on Today', () => {
+    expect(rules).toMatch(/\.today-row \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\);/)
+    expect(rules).toMatch(/\.today-row > button \{ grid-column: 2;/)
+  })
+
+  it('keeps the next step’s text off the amber edge', () => {
+    expect(rules).not.toMatch(/\.today-next,[^{]*\{[^}]*padding-left: 0/)
+  })
+
+  it('lets a long pop-up title wrap beside the close button', () => {
+    expect(allRules).toMatch(/\.dialog-head h2 \{ flex: 1; min-width: 0;/)
+  })
+
+  it('keeps bottom sheets above the on-screen keyboard', () => {
+    expect(rules).toMatch(/max-height: calc\(92dvh - var\(--keyboard-inset, 0px\)\)/)
+  })
+})

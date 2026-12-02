@@ -131,7 +131,15 @@ function AccountMenu({ email, name, onSettings }: AccountMenuProps) {
         if (event.key === 'Escape') setOpen(false)
       }}
     >
-      <button type="button" className="ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="ghost"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        // Phones hide the name and show only initials, so the button names itself.
+        aria-label={`Account: ${name ?? email}`}
+        onClick={() => setOpen(!open)}
+      >
         <span className="avatar" aria-hidden="true">
           {initials(name ?? email)}
         </span>
