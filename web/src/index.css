@@ -1935,6 +1935,22 @@ label.today-routine:hover {
   color: var(--paper-bright);
 }
 
+/* Wider screens opened from the home screen (an iPhone on its side): keep the
+   top bar and the page clear of the notch and the rounded corners. Phones in
+   portrait get the same from the phone rules below. */
+@media (min-width: 721px) {
+  .topbar-inner {
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-left: max(var(--space-5), env(safe-area-inset-left));
+    padding-right: max(var(--space-5), env(safe-area-inset-right));
+  }
+  .app {
+    padding-left: max(var(--space-5), env(safe-area-inset-left));
+    padding-right: max(var(--space-5), env(safe-area-inset-right));
+    padding-bottom: max(80px, env(safe-area-inset-bottom));
+  }
+}
+
 /* Navigation icons show only in the phone's bottom tab bar */
 .nav-icon {
   display: none;
