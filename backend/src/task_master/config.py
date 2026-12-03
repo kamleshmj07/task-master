@@ -62,6 +62,13 @@ class Settings(BaseSettings):
     # The web app's address, for links in emails.
     app_url: str = "http://localhost:5173"
     password_reset_lifetime_minutes: PositiveInt = 30
+    # Phone reminders (Web Push). Without both VAPID keys reminders are off.
+    # Make a pair with `uv run python -m task_master.push keys`.
+    vapid_public_key: str | None = None
+    vapid_private_key: SecretStr | None = None
+    # Bearer token the hourly reminders workflow sends to
+    # `/push/send-due`. Unset: that endpoint answers 404.
+    cron_secret: SecretStr | None = None
     # Error tracking (Sentry). Unset: errors are only logged.
     sentry_dsn: SecretStr | None = None
     # Which build an error came from; Vercel sets VERCEL_GIT_COMMIT_SHA.
@@ -69,6 +76,11 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("TASK_MASTER_RELEASE", "VERCEL_GIT_COMMIT_SHA"),
     )
+
+    @property
+    def push_enabled(self) -> bool:
+        """Whether both VAPID keys are set, so reminders can be sent."""
+        return bool(self.vapid_public_key and self.vapid_private_key)
 
     @model_validator(mode="after")
     def check_production(self) -> Self:
@@ -87,6 +99,13 @@ class Settings(BaseSettings):
         if len(self.auth_secret.get_secret_value()) < MIN_SECRET_LENGTH:
             raise ValueError(
                 f"Production auth_secret needs at least {MIN_SECRET_LENGTH} characters"
+            )
+        if (
+            self.cron_secret is not None
+            and len(self.cron_secret.get_secret_value()) < MIN_SECRET_LENGTH
+        ):
+            raise ValueError(
+                f"Production cron_secret needs at least {MIN_SECRET_LENGTH} characters"
             )
         return self
 

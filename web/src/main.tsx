@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from '@/App'
 import { CrashScreen } from '@/components/CrashScreen'
 import { startErrorTracking } from '@/errorTracking'
+import { registerServiceWorker } from '@/push'
 
 startErrorTracking()
 
@@ -21,3 +22,5 @@ createRoot(root).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+registerServiceWorker()

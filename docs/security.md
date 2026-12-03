@@ -42,6 +42,14 @@ known shortcomings to revisit.
   emails, passwords, tokens and raw IPs are never logged.
 - **CI.** `pip-audit`, `npm audit --audit-level=high`, and Ruff's bandit
   rules (`S`) run on every push and pull request.
+- **Phone reminders.** The server sends requests to the push address a
+  browser gives it, so only HTTPS addresses of the big push services
+  (Google, Mozilla, Apple, Microsoft) on port 443 are accepted, which keeps
+  the server from being pointed at internal addresses (SSRF). The address
+  travels in request bodies, never URLs, so it stays out of access logs.
+  `POST /push/send-due` needs the cron secret (compared in constant time)
+  and does not exist without one; production refuses a secret under 32
+  characters. The service worker opens only paths on this site.
 - **Error tracking.** Sentry (off without a DSN) gets unhandled API errors
   and browser crashes without personal data: no user, IP, headers, cookies,
   bodies, query strings or local variables, emails blanked from messages,

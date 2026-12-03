@@ -6,8 +6,9 @@ import { Field } from '@/components/Field'
 import { Modal } from '@/components/Modal'
 import { PasswordInput } from '@/components/PasswordInput'
 import { ProfileFields } from '@/components/ProfileFields'
+import { RemindersCard } from '@/components/RemindersCard'
 
-/** Profile details, password, and the option to delete the account. */
+/** Profile details, reminders, password, and the option to delete the account. */
 export function SettingsScreen() {
   const { user, setUser } = useAuth()
   const [name, setName] = useState(user?.display_name ?? '')
@@ -48,6 +49,8 @@ export function SettingsScreen() {
           </button>
         </div>
       </form>
+
+      <RemindersCard />
 
       <ChangePasswordForm />
 

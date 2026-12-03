@@ -5,6 +5,7 @@ import { AuthProvider } from '@/auth'
 import { useAuth } from '@/authContext'
 import { NotificationBell } from '@/components/NotificationBell'
 import { type Navigation, NavigationContext, type ScreenName } from '@/navigation'
+import { screenFromHash, screenFromUrl } from '@/push'
 import { AuthScreen } from '@/screens/AuthScreen'
 import { GoalsScreen } from '@/screens/GoalsScreen'
 import { RoutinesScreen } from '@/screens/RoutinesScreen'
@@ -30,6 +31,14 @@ const SCREENS: Record<ScreenName, { label: string; render: (route: Route) => Rea
 
 const NAV: ScreenName[] = ['today', 'tasks', 'routines', 'goals', 'tips']
 
+/** The screen a reminder's link (`/#goals`) asks for, else Today; clears the hash. */
+function initialRoute(): Route {
+  const screen = screenFromHash(window.location.hash)
+  if (!screen) return { screen: 'today' }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  return { screen }
+}
+
 /** Icons for the phone's bottom tab bar (stroke paths on a 24px grid). */
 const NAV_ICONS: Partial<Record<ScreenName, string>> = {
   today: 'M12 3v2M5.6 5.6l1.4 1.4M3 12h2M19 12h2M17 7l1.4-1.4M8 16a4 4 0 1 1 8 0M4 20h16',
@@ -50,12 +59,25 @@ export function App() {
 
 function Shell() {
   const { user, loading } = useAuth()
-  const [route, setRoute] = useState<Route>({ screen: 'today' })
+  const [route, setRoute] = useState<Route>(initialRoute)
   const navigation = useMemo<Navigation>(
     () => ({ go: (screen, options) => setRoute({ screen, tip: options?.tip }) }),
     [],
   )
   const screen = route.screen
+
+  // A tapped reminder opens the app at `/#goals` and the like, or, when the
+  // app is already open, the service worker says where to go.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    function handleMessage(event: MessageEvent<unknown>) {
+      const data = event.data as { type?: unknown; url?: unknown } | null
+      if (data?.type !== 'open' || typeof data.url !== 'string') return
+      setRoute({ screen: screenFromUrl(data.url) ?? 'today' })
+    }
+    navigator.serviceWorker.addEventListener('message', handleMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', handleMessage)
+  }, [])
 
   if (loading) return <p className="app muted">Loading…</p>
   if (!user) return <AuthScreen />
@@ -131,7 +153,15 @@ function AccountMenu({ email, name, onSettings }: AccountMenuProps) {
         if (event.key === 'Escape') setOpen(false)
       }}
     >
-      <button type="button" className="ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="ghost"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        // Phones hide the name and show only initials, so the button names itself.
+        aria-label={`Account: ${name ?? email}`}
+        onClick={() => setOpen(!open)}
+      >
         <span className="avatar" aria-hidden="true">
           {initials(name ?? email)}
         </span>
