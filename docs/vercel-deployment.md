@@ -169,7 +169,7 @@ simply `'self'`:
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
         { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
@@ -463,6 +463,37 @@ The workflow runs at five past every hour (`.github/workflows/reminders.yml`)
 and wakes the database each time, about 2 hours a day in all, within Neon's
 free plan. Production refuses a `TASK_MASTER_CRON_SECRET` under 32
 characters.
+
+### 14. Error tracking (Sentry)
+
+Unexpected errors in the API and crashes in the browser are sent to
+Sentry, so you hear about problems before someone tells you. It stays off
+until a DSN (the project's address for reports) is set.
+
+1. Create a free account at sentry.io (the Developer plan: one person,
+   5,000 errors a month). Pick the US or EU region; the site's CSP allows
+   both.
+2. Create two projects: **Python → FastAPI** (the API) and **React** (the
+   web app). Each shows a DSN under Settings → Client Keys.
+3. Vercel → the project → Settings → Environment Variables (Production):
+
+   | Name | Value |
+   | --- | --- |
+   | `TASK_MASTER_SENTRY_DSN` | the FastAPI project's DSN |
+   | `VITE_SENTRY_DSN` | the React project's DSN (read when the web app is built) |
+
+   Redeploy so the API and the web build pick them up.
+4. Check it: in the browser console on the live site, run
+   `setTimeout(() => { throw new Error('Sentry test') })`; the error shows
+   in the React project within a minute.
+
+Nothing personal is sent: no user, IP address, headers, cookies, request
+bodies, query strings or local variables; email addresses are blanked from
+messages; the browser sends no breadcrumbs (they would record clicks on
+buttons named after tasks) and addresses lose their `#…` part, where reset
+tokens live. Only errors are sent, no performance data. A DSN is not a
+secret (it can only send reports), but keep it in your password manager
+with the rest.
 
 ## Part F: later, your own domain
 

@@ -161,6 +161,14 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   where reminders were turned on (browser storage flag) but no longer reach
   it shows "Reminders stopped on this phone" on Today ("Not now" hides it for
   the day) and in the Reminders card. Keep the VAPID keys unchanged.
+- **Error tracking** (Sentry, decided 2026-12-02; `error_tracking.py`,
+  `web/src/errorTracking.ts`): unhandled API errors and browser crashes,
+  errors only (no tracing), nothing personal (see `docs/security.md`). Off
+  until `TASK_MASTER_SENTRY_DSN` and `VITE_SENTRY_DSN` are set
+  (`docs/vercel-deployment.md`, step 14). A crash shows a "Something went
+  wrong" screen with Reload instead of a blank page (`CrashScreen.tsx`).
+  SDKs pinned: `sentry-sdk` 2.75.0, `@sentry/react` 11.14.0 (11 replaced
+  `sendDefaultPii` with `dataCollection`).
 - **Account**: `display_name` is asked on first sign-in (welcome dialog,
   cannot be skipped). `DELETE /users/me` with the current password deletes
   everything the user owns.

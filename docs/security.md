@@ -50,6 +50,12 @@ known shortcomings to revisit.
   `POST /push/send-due` needs the cron secret (compared in constant time)
   and does not exist without one; production refuses a secret under 32
   characters. The service worker opens only paths on this site.
+- **Error tracking.** Sentry (off without a DSN) gets unhandled API errors
+  and browser crashes without personal data: no user, IP, headers, cookies,
+  bodies, query strings or local variables, emails blanked from messages,
+  no browser breadcrumbs, and addresses without their hash (reset tokens).
+  The CSP's `connect-src` allows only Sentry's ingest hosts besides the site
+  itself (`error_tracking.py`, `web/src/errorTracking.ts`).
 
 ## What the production host must provide
 

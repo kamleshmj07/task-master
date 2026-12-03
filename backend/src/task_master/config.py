@@ -3,7 +3,14 @@
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 
-from pydantic import PositiveInt, SecretStr, StringConstraints, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    PositiveInt,
+    SecretStr,
+    StringConstraints,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_SECRET_LENGTH = 32
@@ -62,6 +69,13 @@ class Settings(BaseSettings):
     # Bearer token the hourly reminders workflow sends to
     # `/push/send-due`. Unset: that endpoint answers 404.
     cron_secret: SecretStr | None = None
+    # Error tracking (Sentry). Unset: errors are only logged.
+    sentry_dsn: SecretStr | None = None
+    # Which build an error came from; Vercel sets VERCEL_GIT_COMMIT_SHA.
+    release: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("TASK_MASTER_RELEASE", "VERCEL_GIT_COMMIT_SHA"),
+    )
 
     @property
     def push_enabled(self) -> bool:
