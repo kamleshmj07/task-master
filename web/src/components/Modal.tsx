@@ -20,6 +20,8 @@ export function Modal({ title, onClose, children }: ModalProps) {
     return () => opener?.focus()
   }, [])
 
+  useEffect(() => followKeyboard(dialogRef.current), [])
+
   return (
     <div
       className="overlay"
@@ -38,7 +40,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
           if (event.key === 'Escape') onClose()
         }}
       >
-        <div className="row between">
+        <div className="row between nowrap dialog-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="ghost icon" aria-label="Close" onClick={onClose}>
             <CloseIcon />
@@ -48,6 +50,33 @@ export function Modal({ title, onClose, children }: ModalProps) {
       </div>
     </div>
   )
+}
+
+/**
+ * Keep the dialog above an on-screen keyboard. iPhones cover the page with the
+ * keyboard instead of shrinking it, so `--keyboard-inset` says how much is
+ * covered, and the focused field is scrolled back into view. Returns the
+ * clean-up for `useEffect`.
+ */
+function followKeyboard(dialog: HTMLElement | null): (() => void) | undefined {
+  const viewport = window.visualViewport
+  if (!viewport || !dialog) return undefined
+  const root = document.documentElement
+  function handleResize() {
+    if (!viewport) return
+    const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+    root.style.setProperty('--keyboard-inset', `${Math.round(covered)}px`)
+    const focused = document.activeElement
+    // A field inside the dialog; the dialog itself has focus when it opens.
+    if (covered > 0 && focused instanceof HTMLElement && focused !== dialog && dialog?.contains(focused)) {
+      focused.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  viewport.addEventListener('resize', handleResize)
+  return () => {
+    viewport.removeEventListener('resize', handleResize)
+    root.style.removeProperty('--keyboard-inset')
+  }
 }
 
 export function CloseIcon() {
