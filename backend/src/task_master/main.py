@@ -27,6 +27,7 @@ from task_master.auth.schemas import UserCreate, UserRead, UserUpdate
 from task_master.auth.users import fastapi_users
 from task_master.config import Settings, get_settings
 from task_master.database import create_engine, create_session_factory
+from task_master.error_tracking import configure_error_tracking
 from task_master.logging_setup import configure_logging
 from task_master.mail import create_email_sender
 from task_master.routes import (
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     configure_logging()
+    configure_error_tracking(settings)
     app = FastAPI(
         title=settings.app_name,
         docs_url=None if is_production else f"{prefix}/docs",

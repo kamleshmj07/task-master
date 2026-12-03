@@ -42,6 +42,12 @@ known shortcomings to revisit.
   emails, passwords, tokens and raw IPs are never logged.
 - **CI.** `pip-audit`, `npm audit --audit-level=high`, and Ruff's bandit
   rules (`S`) run on every push and pull request.
+- **Error tracking.** Sentry (off without a DSN) gets unhandled API errors
+  and browser crashes without personal data: no user, IP, headers, cookies,
+  bodies, query strings or local variables, emails blanked from messages,
+  no browser breadcrumbs, and addresses without their hash (reset tokens).
+  The CSP's `connect-src` allows only Sentry's ingest hosts besides the site
+  itself (`error_tracking.py`, `web/src/errorTracking.ts`).
 
 ## What the production host must provide
 
