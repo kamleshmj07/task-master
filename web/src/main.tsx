@@ -1,3 +1,9 @@
+// The font is served from our own site, so no third party sees visitors.
+import '@fontsource/atkinson-hyperlegible-next/400.css'
+import '@fontsource/atkinson-hyperlegible-next/500.css'
+import '@fontsource/atkinson-hyperlegible-next/600.css'
+import '@fontsource/atkinson-hyperlegible-next/700.css'
+import '@fontsource/atkinson-hyperlegible-next/800.css'
 import './index.css'
 
 import { ErrorBoundary } from '@sentry/react'

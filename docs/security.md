@@ -56,6 +56,10 @@ known shortcomings to revisit.
   no browser breadcrumbs, and addresses without their hash (reset tokens).
   The CSP's `connect-src` allows only Sentry's ingest hosts besides the site
   itself (`error_tracking.py`, `web/src/errorTracking.ts`).
+- **No third-party page loads.** The font is bundled (`@fontsource`), so the
+  CSP allows fonts and styles only from the site itself. The privacy policy
+  (`/#privacy`) lists every service that handles data; add any new one
+  there before shipping it.
 
 ## What the production host must provide
 
@@ -70,7 +74,7 @@ known shortcomings to revisit.
 - **These headers on the web app's files** (the API sets its own):
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
