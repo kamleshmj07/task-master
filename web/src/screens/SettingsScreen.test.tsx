@@ -47,6 +47,13 @@ beforeEach(() => {
 })
 
 describe('SettingsScreen profile', () => {
+  it('links to the privacy policy and the terms', () => {
+    renderSettings()
+
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '#privacy')
+    expect(screen.getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '#terms')
+  })
+
   it('shows the current details', () => {
     renderSettings()
 

@@ -5,6 +5,7 @@ import { useAuth } from '@/authContext'
 import { Field } from '@/components/Field'
 import { InfoTip } from '@/components/InfoTip'
 import { PasswordInput } from '@/components/PasswordInput'
+import { LegalLinks } from '@/screens/LegalScreen'
 import { CodeForm, ForgotForm, NewPasswordForm, ResetExpired } from '@/screens/PasswordReset'
 
 type Mode = 'login' | 'register' | 'forgot' | 'sent' | 'checking' | 'reset' | 'expired'
@@ -111,6 +112,7 @@ export function AuthScreen() {
           onSwitch={() => show(mode === 'login' ? 'register' : 'login')}
         />
       )}
+      <LegalLinks />
     </main>
   )
 }
@@ -192,6 +194,12 @@ function SignInForm({
       {error && (
         <p role="alert" className="error">
           {error}
+        </p>
+      )}
+      {!isLogin && (
+        <p className="muted small">
+          By creating an account you agree to the <a href="#terms">Terms</a> and the{' '}
+          <a href="#privacy">Privacy policy</a>.
         </p>
       )}
       <button type="submit" className="primary" disabled={busy}>

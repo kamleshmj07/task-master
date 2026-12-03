@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -118,6 +118,38 @@ describe('App', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('opens the privacy policy from the sign-in page and comes back', async () => {
+    refreshSession.mockResolvedValue(false)
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Privacy' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy policy' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the app' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('opens the terms straight from their address, even signed in', async () => {
+    window.history.replaceState(null, '', '/#terms')
+    signedInAs('Ada Lovelace')
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Terms of use' })).toBeInTheDocument()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('asks new accounts to agree to the terms', async () => {
+    refreshSession.mockResolvedValue(false)
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Create an account/ }))
+
+    const agreement = screen.getByText(/By creating an account you agree/)
+    expect(within(agreement).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '#terms')
+    expect(within(agreement).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '#privacy')
   })
 
   it('has no accessibility violations on the sign-in page', async () => {

@@ -4,10 +4,12 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthProvider } from '@/auth'
 import { useAuth } from '@/authContext'
 import { NotificationBell } from '@/components/NotificationBell'
+import { type LegalPage, legalPageFromHash } from '@/legal'
 import { type Navigation, NavigationContext, type ScreenName } from '@/navigation'
 import { screenFromHash, screenFromUrl } from '@/push'
 import { AuthScreen } from '@/screens/AuthScreen'
 import { GoalsScreen } from '@/screens/GoalsScreen'
+import { LegalScreen } from '@/screens/LegalScreen'
 import { RoutinesScreen } from '@/screens/RoutinesScreen'
 import { SettingsScreen } from '@/screens/SettingsScreen'
 import { TasksScreen } from '@/screens/TasksScreen'
@@ -65,6 +67,7 @@ function Shell() {
     [],
   )
   const screen = route.screen
+  const legal = useLegalPage()
 
   // A tapped reminder opens the app at `/#goals` and the like, or, when the
   // app is already open, the service worker says where to go.
@@ -79,6 +82,8 @@ function Shell() {
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage)
   }, [])
 
+  // The privacy policy and terms open from any page, signed in or not.
+  if (legal.page) return <LegalScreen page={legal.page} onClose={legal.close} />
   if (loading) return <p className="app muted">Loading…</p>
   if (!user) return <AuthScreen />
 
@@ -123,6 +128,24 @@ function Shell() {
     </div>
     </NavigationContext.Provider>
   )
+}
+
+/** The legal page named by the address (`#privacy`, `#terms`), following link clicks and Back. */
+function useLegalPage(): { page: LegalPage | null; close: () => void } {
+  const [page, setPage] = useState(() => legalPageFromHash(window.location.hash))
+  useEffect(() => {
+    const handleHashChange = () => setPage(legalPageFromHash(window.location.hash))
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+  const close = useMemo(
+    () => () => {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      setPage(null)
+    },
+    [],
+  )
+  return { page, close }
 }
 
 interface AccountMenuProps {

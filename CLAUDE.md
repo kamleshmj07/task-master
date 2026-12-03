@@ -169,6 +169,17 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   wrong" screen with Reload instead of a blank page (`CrashScreen.tsx`).
   SDKs pinned: `sentry-sdk` 2.75.0, `@sentry/react` 11.14.0 (11 replaced
   `sendDefaultPii` with `dataCollection`).
+- **Privacy policy and terms** (decided 2026-12-03; `LegalScreen.tsx`,
+  `legal.ts`, mockup on the "Privacy and Terms pages" canvas
+  https://claude.ai/artifact/9j3R1TBL6L42h5MVjLmW1T): at `/#privacy` and
+  `/#terms`, readable signed in or not, linked from the sign-in page
+  footer, the sign-up form ("By creating an account you agree…") and
+  Settings (About). Operator "Anti-Procrastinator", a hobby project in
+  India; contact kamleshmj07@gmail.com (public, by the user's choice);
+  Indian law (DPDP Act 2023); 18 and over. The privacy page names every
+  service that handles data (Vercel, Neon, GitHub backups, Sentry, push
+  services): update it, and its date, whenever that changes. The font is
+  self-hosted for this reason.
 - **Account**: `display_name` is asked on first sign-in (welcome dialog,
   cannot be skipped). `DELETE /users/me` with the current password deletes
   everything the user owns.
@@ -241,7 +252,10 @@ npm run dev -w @task-master/web -- --host localhost --port 5173   # from repo ro
   #14 (Vercel phase 2: deploy, clean-up and backup workflows). Then #15
   (feature ideas, lockfile fix), #17 (phone layout: card text gets the full
   width; buttons and week dots go under it) and #18 (backups and CI on
-  Postgres 18 to match Neon). All merged after CI passed; production runs
+  Postgres 18 to match Neon). Then #19 (home-screen app: manifest, icons,
+  splash screens), #20 (phone reminders), #21 (phone polish: Today rows,
+  pop-ups above the keyboard) and #22 (error tracking, crash screen), all
+  merged 2026-12-03. All merged after CI passed; production runs
   `master`.
 - Branches: `master` (what production deploys) and `task-master-vercel`
   (the Vercel working branch). The merged branches were deleted on

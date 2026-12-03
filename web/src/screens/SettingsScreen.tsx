@@ -8,7 +8,7 @@ import { PasswordInput } from '@/components/PasswordInput'
 import { ProfileFields } from '@/components/ProfileFields'
 import { RemindersCard } from '@/components/RemindersCard'
 
-/** Profile details, reminders, password, and the option to delete the account. */
+/** Profile details, reminders, password, the legal pages, and the option to delete the account. */
 export function SettingsScreen() {
   const { user, setUser } = useAuth()
   const [name, setName] = useState(user?.display_name ?? '')
@@ -53,6 +53,14 @@ export function SettingsScreen() {
       <RemindersCard />
 
       <ChangePasswordForm />
+
+      <section className="card stack" aria-labelledby="about-heading">
+        <h2 id="about-heading">About</h2>
+        <nav aria-label="About" className="about-links">
+          <a href="#privacy">Privacy policy</a>
+          <a href="#terms">Terms of use</a>
+        </nav>
+      </section>
 
       <section className="card danger-zone stack" aria-labelledby="danger-heading">
         <h2 id="danger-heading">Delete account</h2>
