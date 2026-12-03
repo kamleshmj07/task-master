@@ -41,3 +41,14 @@ review of what they did.
   provider (what is sent, where, and how to opt out and delete); whether a
   review can also link to goals and routines; how a review is edited or
   deleted later; and whether the data export includes reviews.
+- **Parked (2026-12-03): research first.** Before designing this in
+  detail, look at how other apps handle daily and weekly reviews, and
+  decide between daily, weekly or both. Sending review text to an LLM would
+  also need the privacy policy (`/#privacy`) updated first.
+
+## 3. Fuller Goals and Routines layout (parked 2026-12-03)
+
+Goals and Routines use the "First light" colours and type, but their
+layout was never redesigned the way Today and Tasks were. Parked by the
+user: not needed now. When it comes back, it starts with a mockup, like
+the other pages.
