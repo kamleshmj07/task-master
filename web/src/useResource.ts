@@ -10,17 +10,20 @@ export function useResource<T>(load: () => Promise<T>) {
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
 
-  const reload = useCallback(async () => {
+  // Starts a load; its answer is applied later, and only if no newer load began.
+  const reload = useCallback(() => {
     const request = ++latest.current
-    try {
-      const value = await load()
-      if (request !== latest.current) return
-      setData(value)
-      setError(null)
-    } catch (caught) {
-      if (request !== latest.current) return
-      setError(caught instanceof Error ? caught.message : 'Could not load data')
-    }
+    return load().then(
+      (value) => {
+        if (request !== latest.current) return
+        setData(value)
+        setError(null)
+      },
+      (caught: unknown) => {
+        if (request !== latest.current) return
+        setError(caught instanceof Error ? caught.message : 'Could not load data')
+      },
+    )
   }, [load])
 
   useEffect(() => {

@@ -45,13 +45,18 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!open) return
-    void loadItems()
     const handleClick = (event: MouseEvent) => {
       if (!ref.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
-  }, [open, loadItems])
+  }, [open])
+
+  // The list loads when the panel opens, from the click itself.
+  function handleToggle() {
+    if (!open) void loadItems()
+    setOpen(!open)
+  }
 
   async function markRead(id: string) {
     await api.POST('/notifications/{notification_id}/read', {
@@ -91,7 +96,7 @@ export function NotificationBell() {
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={handleToggle}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
