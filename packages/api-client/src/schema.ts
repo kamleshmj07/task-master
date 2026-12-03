@@ -850,6 +850,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/push/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handle Push Config
+         * @description Whether reminders work here, and the public key to subscribe with.
+         */
+        get: operations["handle_push_config_push_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Handle Save Subscription
+         * @description Save this browser's subscription and reminder settings.
+         *
+         *     The endpoint belongs to one device, so if another account saved it
+         *     before, it moves to this one. Only alerts from now on are pushed.
+         */
+        put: operations["handle_save_subscription_push_subscriptions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/subscriptions/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handle Lookup Subscription
+         * @description This browser's saved settings; 404 if it has not subscribed.
+         */
+        post: operations["handle_lookup_subscription_push_subscriptions_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/subscriptions/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handle Remove Subscription
+         * @description Stop reminders on this browser. Removing it again changes nothing.
+         */
+        post: operations["handle_remove_subscription_push_subscriptions_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handle Send Test
+         * @description Send one example reminder to this browser.
+         */
+        post: operations["handle_send_test_push_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/send-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handle Send Due
+         * @description Send every reminder now due. Called hourly by the reminders workflow.
+         *
+         *     Needs `Authorization: Bearer <cron secret>`; without a configured secret
+         *     the endpoint does not exist (404), so nobody can trigger it.
+         */
+        post: operations["handle_send_due_push_send_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1093,7 +1219,7 @@ export interface components {
          * @description Why a notification was created.
          * @enum {string}
          */
-        NotificationKind: "goal_deadline" | "goal_done" | "goal_stale" | "tasks_due_soon";
+        NotificationKind: "goal_deadline" | "goal_done" | "goal_stale" | "tasks_due_soon" | "reminders_stopped";
         /**
          * NotificationRead
          * @description Something worth a look: a goal update or tasks coming due.
@@ -1277,6 +1403,113 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * PushConfig
+         * @description Whether reminders can be sent, and the key browsers subscribe with.
+         */
+        PushConfig: {
+            /** Available */
+            available: boolean;
+            /** Public Key */
+            public_key: string | null;
+        };
+        /**
+         * PushEndpoint
+         * @description Names one subscription by its push service address.
+         */
+        PushEndpoint: {
+            /** Endpoint */
+            endpoint: string;
+        };
+        /**
+         * PushKeys
+         * @description The browser's keys for encrypting what is pushed to it.
+         */
+        PushKeys: {
+            /** P256Dh */
+            p256dh: string;
+            /** Auth */
+            auth: string;
+        };
+        /**
+         * PushSendReport
+         * @description What one run of the hourly reminders job did.
+         */
+        PushSendReport: {
+            /** Sent */
+            sent: number;
+            /** Failed */
+            failed: number;
+            /** Removed */
+            removed: number;
+        };
+        /**
+         * PushSubscriptionRead
+         * @description A saved subscription's reminder settings.
+         */
+        PushSubscriptionRead: {
+            /**
+             * Morning Enabled
+             * @default true
+             */
+            morning_enabled?: boolean;
+            /**
+             * Morning Hour
+             * @default 8
+             */
+            morning_hour?: number;
+            /**
+             * Evening Enabled
+             * @default true
+             */
+            evening_enabled?: boolean;
+            /**
+             * Evening Hour
+             * @default 19
+             */
+            evening_hour?: number;
+            /**
+             * Alerts Enabled
+             * @default true
+             */
+            alerts_enabled?: boolean;
+            /** Endpoint */
+            endpoint: string;
+        };
+        /**
+         * PushSubscriptionSave
+         * @description A browser's subscription and its reminder settings, saved as a whole.
+         */
+        PushSubscriptionSave: {
+            /**
+             * Morning Enabled
+             * @default true
+             */
+            morning_enabled?: boolean;
+            /**
+             * Morning Hour
+             * @default 8
+             */
+            morning_hour?: number;
+            /**
+             * Evening Enabled
+             * @default true
+             */
+            evening_enabled?: boolean;
+            /**
+             * Evening Hour
+             * @default 19
+             */
+            evening_hour?: number;
+            /**
+             * Alerts Enabled
+             * @default true
+             */
+            alerts_enabled?: boolean;
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["PushKeys"];
         };
         /**
          * ReadinessResponse
@@ -3558,6 +3791,187 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingRead"];
+                };
+            };
+        };
+    };
+    handle_push_config_push_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushConfig"];
+                };
+            };
+        };
+    };
+    handle_save_subscription_push_subscriptions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_lookup_subscription_push_subscriptions_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushEndpoint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_remove_subscription_push_subscriptions_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushEndpoint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_send_test_push_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushEndpoint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_send_due_push_send_due_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSendReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

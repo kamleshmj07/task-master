@@ -103,6 +103,8 @@ class TestProductionSurface:
             {"auth_secret": SecretStr("short")},
             # Emails in the log would put working reset links in it.
             {"email_backend": "console"},
+            # Anyone guessing it could make the reminders job run.
+            {"cron_secret": SecretStr("short")},
         ],
     )
     def test_refuses_development_defaults_in_production(

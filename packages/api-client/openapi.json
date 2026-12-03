@@ -2810,6 +2810,262 @@
           }
         ]
       }
+    },
+    "/push/config": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Push Config",
+        "description": "Whether reminders work here, and the public key to subscribe with.",
+        "operationId": "handle_push_config_push_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushConfig"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/push/subscriptions": {
+      "put": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Save Subscription",
+        "description": "Save this browser's subscription and reminder settings.\n\nThe endpoint belongs to one device, so if another account saved it\nbefore, it moves to this one. Only alerts from now on are pushed.",
+        "operationId": "handle_save_subscription_push_subscriptions_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/push/subscriptions/lookup": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Lookup Subscription",
+        "description": "This browser's saved settings; 404 if it has not subscribed.",
+        "operationId": "handle_lookup_subscription_push_subscriptions_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/push/subscriptions/remove": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Remove Subscription",
+        "description": "Stop reminders on this browser. Removing it again changes nothing.",
+        "operationId": "handle_remove_subscription_push_subscriptions_remove_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/push/test": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Send Test",
+        "description": "Send one example reminder to this browser.",
+        "operationId": "handle_send_test_push_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/push/send-due": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Handle Send Due",
+        "description": "Send every reminder now due. Called hourly by the reminders workflow.\n\nNeeds `Authorization: Bearer <cron secret>`; without a configured secret\nthe endpoint does not exist (404), so nobody can trigger it.",
+        "operationId": "handle_send_due_push_send_due_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSendReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3367,7 +3623,8 @@
           "goal_deadline",
           "goal_done",
           "goal_stale",
-          "tasks_due_soon"
+          "tasks_due_soon",
+          "reminders_stopped"
         ],
         "title": "NotificationKind",
         "description": "Why a notification was created."
@@ -3810,6 +4067,187 @@
         ],
         "title": "PostponementRead",
         "description": "One recorded postponement."
+      },
+      "PushConfig": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "public_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "public_key"
+        ],
+        "title": "PushConfig",
+        "description": "Whether reminders can be sent, and the key browsers subscribe with."
+      },
+      "PushEndpoint": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Endpoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushEndpoint",
+        "description": "Names one subscription by its push service address."
+      },
+      "PushKeys": {
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "P256Dh"
+          },
+          "auth": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Auth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeys",
+        "description": "The browser's keys for encrypting what is pushed to it."
+      },
+      "PushSendReport": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "failed",
+          "removed"
+        ],
+        "title": "PushSendReport",
+        "description": "What one run of the hourly reminders job did."
+      },
+      "PushSubscriptionRead": {
+        "properties": {
+          "morning_enabled": {
+            "type": "boolean",
+            "title": "Morning Enabled",
+            "default": true
+          },
+          "morning_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Morning Hour",
+            "default": 8
+          },
+          "evening_enabled": {
+            "type": "boolean",
+            "title": "Evening Enabled",
+            "default": true
+          },
+          "evening_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Evening Hour",
+            "default": 19
+          },
+          "alerts_enabled": {
+            "type": "boolean",
+            "title": "Alerts Enabled",
+            "default": true
+          },
+          "endpoint": {
+            "type": "string",
+            "title": "Endpoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushSubscriptionRead",
+        "description": "A saved subscription's reminder settings."
+      },
+      "PushSubscriptionSave": {
+        "properties": {
+          "morning_enabled": {
+            "type": "boolean",
+            "title": "Morning Enabled",
+            "default": true
+          },
+          "morning_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Morning Hour",
+            "default": 8
+          },
+          "evening_enabled": {
+            "type": "boolean",
+            "title": "Evening Enabled",
+            "default": true
+          },
+          "evening_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Evening Hour",
+            "default": 19
+          },
+          "alerts_enabled": {
+            "type": "boolean",
+            "title": "Alerts Enabled",
+            "default": true
+          },
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Endpoint"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "title": "PushSubscriptionSave",
+        "description": "A browser's subscription and its reminder settings, saved as a whole."
       },
       "ReadinessResponse": {
         "properties": {

@@ -576,3 +576,60 @@ class PlanRead(BaseModel):
     routines: list[DueRoutine]
     suggestions: list[PlanSuggestion]
     heads_up: list[HeadsUpItem]
+
+
+Hour = Annotated[int, Field(ge=0, le=23)]
+PushEndpointUrl = Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+
+
+class PushKeys(BaseModel):
+    """The browser's keys for encrypting what is pushed to it."""
+
+    p256dh: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    auth: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+
+
+class ReminderSettings(BaseModel):
+    """Which reminders one phone gets, at which hour of its owner's day."""
+
+    morning_enabled: bool = True
+    morning_hour: Hour = 8
+    evening_enabled: bool = True
+    evening_hour: Hour = 19
+    alerts_enabled: bool = True
+
+
+class PushEndpoint(BaseModel):
+    """Names one subscription by its push service address."""
+
+    endpoint: PushEndpointUrl
+
+
+class PushSubscriptionSave(ReminderSettings):
+    """A browser's subscription and its reminder settings, saved as a whole."""
+
+    endpoint: PushEndpointUrl
+    keys: PushKeys
+
+
+class PushSubscriptionRead(ReminderSettings):
+    """A saved subscription's reminder settings."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    endpoint: str
+
+
+class PushConfig(BaseModel):
+    """Whether reminders can be sent, and the key browsers subscribe with."""
+
+    available: bool
+    public_key: str | None
+
+
+class PushSendReport(BaseModel):
+    """What one run of the hourly reminders job did."""
+
+    sent: int
+    failed: int
+    removed: int

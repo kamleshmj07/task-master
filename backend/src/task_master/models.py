@@ -495,6 +495,7 @@ class NotificationKind(StrEnum):
     GOAL_DONE = "goal_done"  # every task under an active goal is finished
     GOAL_STALE = "goal_stale"  # an active goal has not moved for a while
     TASKS_DUE_SOON = "tasks_due_soon"  # one daily summary of tasks due soon
+    REMINDERS_STOPPED = "reminders_stopped"  # a phone's reminders keep failing
 
 
 class Notification(Base):
@@ -523,6 +524,45 @@ class Notification(Base):
         DateTime(timezone=True), default=utc_now, index=True
     )
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PushSubscription(TimestampMixin, Base):
+    """One phone or browser that gets reminders, with its own settings.
+
+    `endpoint` is the push service address the browser gave us; it belongs to
+    one device, so it is unique and moves to whoever signs in there. The
+    `*_sent_on` dates (the user's local date) and `alerts_sent_until` stop the
+    hourly job sending the same reminder twice.
+    """
+
+    __tablename__ = "push_subscription"
+    __table_args__ = (
+        CheckConstraint("morning_hour BETWEEN 0 AND 23", name="morning_hour_valid"),
+        CheckConstraint("evening_hour BETWEEN 0 AND 23", name="evening_hour_valid"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), index=True
+    )
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    morning_enabled: Mapped[bool] = mapped_column(default=True)
+    morning_hour: Mapped[int] = mapped_column(default=8)
+    evening_enabled: Mapped[bool] = mapped_column(default=True)
+    evening_hour: Mapped[int] = mapped_column(default=19)
+    alerts_enabled: Mapped[bool] = mapped_column(default=True)
+    morning_sent_on: Mapped[date | None] = mapped_column(Date)
+    evening_sent_on: Mapped[date | None] = mapped_column(Date)
+    alerts_sent_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When a reminder last reached the push service, and since when every
+    # attempt has failed (NULL while they work): five days of failures put a
+    # note under the bell (`reminders.py`).
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Loaded with the subscription: the hourly job needs its time zone.
+    user: Mapped[User] = relationship(lazy="joined")
 
 
 class RateLimitWindow(Base):

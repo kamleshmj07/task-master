@@ -29,6 +29,7 @@ from task_master.config import Settings, get_settings
 from task_master.database import create_engine, create_session_factory
 from task_master.logging_setup import configure_logging
 from task_master.mail import create_email_sender
+from task_master.push import create_push_sender
 from task_master.routes import (
     goals,
     health,
@@ -36,6 +37,7 @@ from task_master.routes import (
     onboarding,
     plans,
     postponements,
+    push,
     routines,
     steps,
     tasks,
@@ -88,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.login_throttle = LoginThrottle(_lockout_policy(settings), throttle_store)
     app.state.email_sender = create_email_sender(settings)
+    app.state.push_sender = create_push_sender(settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -144,5 +147,6 @@ def _include_routers(app: FastAPI, prefix: str) -> None:
         plans.router,
         notifications.router,
         onboarding.router,
+        push.router,
     ):
         app.include_router(router, prefix=prefix)
