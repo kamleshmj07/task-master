@@ -6,6 +6,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 
+from task_master.auth import rate_limit
 from task_master.config import Settings
 from task_master.main import create_app
 from tests.conftest import clear_rate_limit_windows
@@ -193,7 +194,12 @@ class TestRateLimits:
 class TestSharedLimits:
     """Production keeps counters in Postgres, so several processes can run."""
 
-    async def test_two_api_processes_share_one_budget(self, migrated_db: str) -> None:
+    async def test_two_api_processes_share_one_budget(
+        self, migrated_db: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Pinned mid-minute: windows follow the clock, so a real clock crossing
+        # a minute between requests would start a fresh budget (a CI flake).
+        monkeypatch.setattr(rate_limit, "wall_clock", lambda: 1_800_000_030.0)
         settings = make_settings(
             environment="production",
             cors_origins=["https://app.example.com"],

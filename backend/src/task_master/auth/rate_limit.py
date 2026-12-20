@@ -105,17 +105,25 @@ async def purge_expired_windows(session: AsyncSession, now: datetime) -> int:
     return deleted
 
 
+def wall_clock() -> float:
+    """Seconds since the epoch: the limiters' default clock.
+
+    Looked up when a limiter is built, so a test can pin it for a whole app.
+    """
+    return time.time()
+
+
 class RateLimiter:
     """Allows `limit` (e.g. "5/minute") requests per key and window."""
 
     def __init__(
-        self, limit: str, store: WindowStore, clock: Clock = time.time
+        self, limit: str, store: WindowStore, clock: Clock | None = None
     ) -> None:
         item = parse(limit)
         self._amount = item.amount
         self._window = item.get_expiry()
         self._store = store
-        self._clock = clock
+        self._clock = clock if clock is not None else wall_clock
 
     async def hit(self, key: str) -> bool:
         """Count one request for `key`; return False once over the limit."""
